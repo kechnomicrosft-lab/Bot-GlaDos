@@ -7,10 +7,9 @@ import { createTextContext } from './text-context.mjs'
 
 const options = JSON.parse(await readFile('/data/options.json', 'utf8'))
 const token = options.discord_token?.trim()
-const guildId = options.guild_id?.trim()
 
-if (!token || !/^\d{17,20}$/.test(guildId ?? '')) {
-  console.error('Renseigne le jeton du bot et l’identifiant du serveur Discord.')
+if (!token) {
+  console.error('Renseigne le jeton du bot.')
   process.exit(1)
 }
 
@@ -50,8 +49,8 @@ client.once(Events.ClientReady, async (readyClient) => {
   console.log('Connecté à Discord en tant que ' + readyClient.user.tag + '.')
   for (const command of commands) {
     try {
-      await client.rest.post(Routes.applicationGuildCommands(readyClient.user.id, guildId), { body: command })
-      console.log('Commande /' + command.name + ' enregistrée.')
+      await client.rest.post(Routes.applicationCommands(readyClient.user.id), { body: command })
+      console.log('Commande globale /' + command.name + ' enregistrée.')
     } catch {
       console.error('Échec de l’enregistrement de /' + command.name + '.')
     }
@@ -62,7 +61,7 @@ client.once(Events.ClientReady, async (readyClient) => {
 
 client.on(Events.VoiceStateUpdate, (before, after) => voice.updateState(before, after, client.user.id))
 client.on(Events.MessageCreate, (message) => {
-  if (message.guildId !== guildId || message.author.bot || message.webhookId || !assist.available || !acceptsText(message.channelId, message.channel?.parentId)) return
+  if (!message.guildId || message.author.bot || message.webhookId || !assist.available || !acceptsText(message.channelId, message.channel?.parentId)) return
   if (!analyzeServerMessages) {
     void processMessage(message).catch(() => console.error('Traitement du message Discord impossible.'))
     return
@@ -82,9 +81,9 @@ const voiceJoinPhrase = /^(?:viens|rejoins(?:[- ]moi)?)(?:\s+(?:en|dans le))?\s+
 
 async function requestVoiceJoin(guild, userId, notify, edit) {
   const channel = guild.voiceStates.cache.get(userId)?.channel
-  if (!assist.available || !assist.canTranscribe || channel?.type !== ChannelType.GuildVoice || voice.owner) {
+  if (!assist.available || !assist.canTranscribe || channel?.type !== ChannelType.GuildVoice || voice.owner(guild.id)) {
     const problem = !assist.available || !assist.canTranscribe ? 'Configure AI Task et le pipeline Assist.'
-      : voice.owner ? 'Une session vocale est déjà ouverte.'
+      : voice.owner(guild.id) ? 'Une session vocale est déjà ouverte.'
         : 'Rejoins un salon vocal et je te rejoindrai.'
     await notify(problem, true)
     return
@@ -204,7 +203,7 @@ async function processMessage(message) {
 }
 
 client.on(Events.InteractionCreate, async (interaction) => {
-  if (!interaction.isChatInputCommand() || interaction.guildId !== guildId) return
+  if (!interaction.isChatInputCommand() || !interaction.inGuild()) return
 
   try {
     if (interaction.commandName === 'ping') {
@@ -229,11 +228,11 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
     if (interaction.commandName !== 'voc') return
     if (interaction.options.getSubcommand() === 'quitter') {
-      if (voice.owner !== interaction.user.id) {
+      if (voice.owner(interaction.guildId) !== interaction.user.id) {
         await interaction.reply({ content: 'Tu n’as pas de session vocale ouverte.', ephemeral: true })
         return
       }
-      voice.leave()
+      voice.leave(interaction.guildId)
       await interaction.reply('Session terminée. Le laboratoire retrouve son calme.')
       return
     }
@@ -256,7 +255,7 @@ client.on(Events.Error, () => console.error('Erreur de connexion Discord.'))
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.once(signal, () => {
-    voice.leave()
+    voice.leaveAll()
     client.destroy()
   })
 }

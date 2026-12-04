@@ -1,5 +1,5 @@
 name: "Discord Bot Host"
-version: "0.2.12"
+version: "0.2.13"
 slug: discord_bot
 description: "Bot Discord avec conversation et voix GLaDOS via Home Assistant."
 arch:
@@ -32,7 +32,7 @@ options:
   conversation_timezone: UTC
 schema:
   discord_token: password
-  guild_id: str
+  guild_id: str?
   ai_task_entity: str?
   assist_pipeline: str?
   natural_text_triggers: bool

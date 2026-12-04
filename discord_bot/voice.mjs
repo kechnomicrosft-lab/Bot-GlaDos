@@ -8,20 +8,24 @@ import {
 import prism from 'prism-media'
 
 export function createVoice(assist) {
-  let session
+  const sessions = new Map()
 
-  function leave() {
-    if (!session) return
-    const active = session
-    session = undefined
+  function leave(guildId) {
+    const active = sessions.get(guildId)
+    if (!active) return
+    sessions.delete(guildId)
     active.abort.abort()
     active.player.stop(true)
     if (active.connection.state.status !== VoiceConnectionStatus.Destroyed) active.connection.destroy()
-    console.log('Session vocale terminée.')
+    console.log('Session vocale terminée dans un serveur.')
+  }
+
+  function leaveAll() {
+    for (const guildId of sessions.keys()) leave(guildId)
   }
 
   async function handleSpeech(active, userId) {
-    if (session !== active || !active.ready || active.busy || userId !== active.owner) return
+    if (sessions.get(active.channel.guild.id) !== active || !active.ready || active.busy || userId !== active.owner) return
 
     active.busy = true
     const { signal } = active.abort
@@ -81,29 +85,31 @@ export function createVoice(assist) {
   }
 
   return {
-    get owner() { return session?.owner },
+    owner(guildId) { return sessions.get(guildId)?.owner },
+    leaveAll,
     leave,
     updateState(oldState, newState, botId) {
-      if (!session || newState.guild.id !== session.channel.guild.id) return
-      if ((newState.id === session.owner || newState.id === botId) &&
-          oldState.channelId === session.channel.id && newState.channelId !== session.channel.id) leave()
+      const active = sessions.get(newState.guild.id)
+      if (!active) return
+      if ((newState.id === active.owner || newState.id === botId) &&
+          oldState.channelId === active.channel.id && newState.channelId !== active.channel.id) leave(newState.guild.id)
     },
     async join(channel, owner) {
-      if (session) throw new Error('Session vocale déjà ouverte')
+      if (sessions.has(channel.guild.id)) throw new Error('Session vocale déjà ouverte')
       const player = createAudioPlayer()
       const connection = joinVoiceChannel({
         channelId: channel.id, guildId: channel.guild.id,
         adapterCreator: channel.guild.voiceAdapterCreator, selfDeaf: false, selfMute: false,
       })
       const active = { channel, owner, player, connection, abort: new AbortController(), ready: false, busy: false, history: [] }
-      session = active
+      sessions.set(channel.guild.id, active)
       player.on('error', () => console.error('Erreur du lecteur vocal Discord.'))
       connection.on('error', () => {
         console.error('Erreur de connexion vocale Discord.')
-        if (session === active) leave()
+        if (sessions.get(channel.guild.id) === active) leave(channel.guild.id)
       })
       connection.on(VoiceConnectionStatus.Disconnected, () => {
-        if (session === active) leave()
+        if (sessions.get(channel.guild.id) === active) leave(channel.guild.id)
       })
       connection.subscribe(player)
       connection.receiver.speaking.on('start', (id) => void handleSpeech(active, id))
@@ -113,7 +119,7 @@ export function createVoice(assist) {
         active.ready = true
         console.log('Session vocale prête.')
       } catch (error) {
-        if (session === active) leave()
+        if (sessions.get(channel.guild.id) === active) leave(channel.guild.id)
         throw error
       }
     },
