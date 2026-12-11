@@ -10,6 +10,8 @@
 
 - La **discussion naturelle** ne conserve rien sur disque : le contexte est en mémoire vive et disparaît au redémarrage. C'est un choix délibéré.
 - La **modération** garde les décisions, et un extrait des messages sanctionnés pendant **30 jours** pour la revue.
+- La **mémoire à long terme**, si tu l'actives, garde quelques faits durables par membre qui y a consenti, sans données sensibles, avec expiration et effacement à la demande ([détails](memoire.md)).
+- Le **tribunal** ne conserve pas le contenu des débats, seulement le résumé du verdict ([détails](tribunal.md)).
 - Le **journal** décrit les événements du bot sans contenu de message.
 - Les **réglages** sont dans `/data/bot.db`.
 

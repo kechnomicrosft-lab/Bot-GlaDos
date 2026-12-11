@@ -5,7 +5,7 @@ const MAX_WAIT = 25_000
 const imageError = /^(InvalidDiscordImage(?:Url)?|UnsupportedDiscordImage|DiscordImageTooLarge)$/
 
 export function createHumanChat({
-  client, options, assist, presence, withImages, botName,
+  client, options, assist, presence, withImages, botName, memory = null,
   random = Math.random, sleep = (ms) => delay(ms),
 }) {
   const timers = new Map()
@@ -103,6 +103,7 @@ export function createHumanChat({
         trigger: { speaker: trigger.authorName, text: trigger.text, hasImage: trigger.hasMedia },
         style: presence.style(channelId),
         channelId,
+        memories: memory?.factsFor(message.guildId, trigger.authorId) ?? [],
       }
       const ask = (attachments) => assist.converse({ ...payload, attachments })
       const result = await withImages(options.analyze_images === false ? new Map() : message.attachments, ask)
@@ -132,6 +133,9 @@ export function createHumanChat({
         const crowded = presence.humansSince(channelId, marker).length >= 2
         const posted = await (index === 0 && mode === 'direct' && crowded ? message.reply(text) : channel.send(text))
         presence.record(toEvent(posted))
+      }
+      if (mode !== 'ambient') {
+        memory?.note({ guildId: message.guildId, userId: trigger.authorId, userName: trigger.authorName, user: trigger.text, bot: messages.join(' '), channel })
       }
     } catch (error) {
       const code = typeof error?.code === 'string' && /^[A-Za-z0-9_]+$/.test(error.code) ? error.code : error?.name

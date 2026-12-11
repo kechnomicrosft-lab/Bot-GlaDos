@@ -158,3 +158,39 @@ test('le journal est consultable avec un filtre de niveau', async () => {
   assert.equal(errors.events[0].message, 'panne')
   await app.close()
 })
+
+test('API mémoire : état et liste sans contenu des souvenirs, effacement validé, procès listés', async () => {
+  const { createMemory } = await import('../memory/engine.mjs')
+  const { createMemoryRoutes } = await import('../web/memory-api.mjs')
+  const { createModerationRoutes } = await import('../web/moderation-api.mjs')
+  const db = openDatabase(':memory:')
+  const settings = createSettings({ db })
+  settings.set('memory_enabled', true)
+  const memory = createMemory({ settings, assist: { available: false }, db })
+  memory.store.setConsent('1234567', '7654321', 'Anna', 'on')
+  memory.store.replaceFacts('1234567', '7654321', ['aime le thé secret'])
+  const tribunal = { list: () => [{ id: 1, status: 'judged', accused_name: 'Benoit' }], activeCount: () => 0 }
+  const moderation = { list: () => [], counts: () => ({}) }
+  const web = createWebServer({ routes: [...createMemoryRoutes(memory, settings), ...createModerationRoutes(moderation, tribunal)], auth: { mode: 'none' } })
+  const address = await web.listen(0, '127.0.0.1')
+  const base = 'http://127.0.0.1:' + address.port
+  try {
+    const state = await (await fetch(base + '/api/memory')).json()
+    assert.equal(state.enabled, true)
+    assert.equal(state.consent, 'opt-in')
+    assert.equal(state.totals.facts, 1)
+    assert.equal(state.members[0].count, 1)
+    assert.ok(!JSON.stringify(state).includes('thé secret'), 'le contenu des souvenirs n’est jamais exposé')
+
+    const headers = { 'X-Requested-With': 'bot-ui' }
+    assert.equal((await fetch(base + '/api/memory/abc/def', { method: 'DELETE', headers })).status, 400)
+    const erased = await (await fetch(base + '/api/memory/1234567/7654321', { method: 'DELETE', headers })).json()
+    assert.equal(erased.erased, 1)
+    assert.equal((await (await fetch(base + '/api/memory')).json()).members.length, 0)
+
+    const trials = await (await fetch(base + '/api/trials')).json()
+    assert.equal(trials.trials[0].accused_name, 'Benoit')
+  } finally {
+    await web.close()
+  }
+})

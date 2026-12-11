@@ -60,6 +60,46 @@ const migrations = [
   CREATE INDEX mod_user ON mod_actions (guild_id, user_id, at);
   CREATE INDEX mod_status ON mod_actions (status, at);
   `,
+  `
+  CREATE TABLE trials (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    origin_channel_id TEXT,
+    origin_message_id TEXT,
+    channel_id TEXT,
+    accuser_id TEXT NOT NULL,
+    accuser_name TEXT,
+    accused_id TEXT NOT NULL,
+    accused_name TEXT,
+    reason TEXT,
+    status TEXT NOT NULL,
+    opened_at INTEGER NOT NULL,
+    closes_at INTEGER,
+    closed_at INTEGER,
+    delete_at INTEGER,
+    outcome TEXT,
+    action_id INTEGER
+  );
+  CREATE INDEX trials_status ON trials (status);
+  CREATE TABLE member_memories (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    fact TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX memories_user ON member_memories (guild_id, user_id);
+  CREATE TABLE memory_consent (
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    user_name TEXT,
+    status TEXT NOT NULL,
+    notified INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (guild_id, user_id)
+  );
+  `,
 ]
 
 const EVENT_LIMIT = 2000

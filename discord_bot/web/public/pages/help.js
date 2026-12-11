@@ -3,7 +3,7 @@ import { h, mount } from '../dom.js'
 
 const PERMISSIONS = {
   base: [1n << 6n, 1n << 10n, 1n << 11n, 1n << 14n, 1n << 15n, 1n << 16n, 1n << 20n, 1n << 21n, 1n << 38n],
-  moderation: [1n << 1n, 1n << 2n, 1n << 13n, 1n << 40n],
+  moderation: [1n << 1n, 1n << 2n, 1n << 4n, 1n << 13n, 1n << 40n],
 }
 
 const total = (list) => list.reduce((sum, bit) => sum | bit, 0n).toString()
@@ -37,6 +37,8 @@ export const helpPage = {
           h('p', {}, 'Dans Réglages rapides, active la discussion naturelle et choisis un niveau de présence. Le bot répond toujours quand on lui parle ; le niveau règle seulement ses interventions spontanées.')),
         step(6, 'Aller plus loin',
           h('p', {}, h('strong', {}, 'Modération : '), 'choisis le mode « suggestions » pour valider chaque sanction toi-même, indique un salon de modération et colle les règles du serveur. Utilise le lien d’invitation « avec modération » pour donner au bot les permissions nécessaires.'),
+          h('p', {}, h('strong', {}, 'Tribunal : '), 'quand quelqu’un propose un ban, le bot peut ouvrir un salon privé temporaire et rendre un verdict (réglages Tribunal). Choisis les rôles admin invités et, dans Réglages → Général, les salons ignorés.'),
+          h('p', {}, h('strong', {}, 'Mémoire : '), 'active la mémoire à long terme dans les réglages rapides. Chaque membre garde la main avec /memoire.'),
           h('p', {}, h('strong', {}, 'Vocal : '), 'configure l’écoute et la parole (Réglages → Vocal), puis invite le bot avec /voc rejoindre ou en lui écrivant « viens voc ».'),
           h('p', {}, h('strong', {}, 'Code : '), 'la page Code permet d’écrire tes propres fonctions. Les scripts doivent d’abord être activés ; ils tournent isolés, mais ont accès au réseau.'),
           h('p', {}, h('strong', {}, 'Redémarrage : '), 'certains réglages (nom du bot, lecture des messages) ne s’appliquent qu’après un redémarrage ; l’interface te le signale.'))))

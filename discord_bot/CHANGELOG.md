@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 0.10.0
+
+- **Tribunal** : quand quelqu'un propose ou demande le ban d'un membre, même sans mentionner le bot, il ouvre un salon temporaire et privé (accusateur, accusé, administrateurs et rôles admin choisis dans les réglages), entend les deux côtés et rend un verdict. La sanction passe par les garde-fous de la modération.
+- **Salons ignorés** : des salons où le bot ne lit rien et n'intervient jamais (spam, bots).
+- **Mémoire à long terme** par membre, avec consentement (`/memoire`), sans données sensibles, expiration et effacement.
+- Pages Mémoire et onglet Procès dans l'interface ; la permission « Gérer les salons » est ajoutée au lien d'invitation avec modération.
+
 ## 0.9.0
 
 - Plus aucune référence à un personnage précis dans le code, les modèles ni la documentation : la migration ponctuelle et l'exemple dédié sont retirés. Le profil actif est désormais toujours celui que tu choisis (profil « ami » par défaut).

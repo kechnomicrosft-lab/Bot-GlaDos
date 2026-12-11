@@ -6,7 +6,7 @@ const situations = {
   ambient: 'Personne ne t’a sollicité. Par défaut, ignore. Ne parle que si tu as quelque chose de naturel à ajouter, comme le ferait un membre du salon : une réponse utile à une question restée sans réponse, une blague, une réaction sincère. N’interviens pas dans un échange entre deux personnes.',
 }
 
-export function buildHumanPrompt({ botName, persona, mode, hints = [], transcript, trigger, style, allowEmoji = true }) {
+export function buildHumanPrompt({ botName, persona, mode, hints = [], transcript, trigger, style, allowEmoji = true, memories = [] }) {
   return [
     'Tu es ' + botName + ', un membre de ce serveur Discord. Tu n’es pas un assistant et tu ne le dis jamais.',
     'Personnalité : ' + persona,
@@ -25,11 +25,12 @@ export function buildHumanPrompt({ botName, persona, mode, hints = [], transcrip
     '',
     'Situation : ' + situations[mode],
     ...(hints.length ? ['Indices : ' + hints.join(' ; ') + '.'] : []),
+    ...(memories.length ? ['Souvenirs durables sur ton interlocuteur (il les a donnés lui-même) : ne les récite jamais en liste, n’en mentionne un que s’il est naturel et pertinent, et n’invente rien au-delà.'] : []),
     '',
     'Retourne uniquement un objet JSON : {"action":"ignore"}, {"action":"react","emoji":"😏"} ou {"action":"reply","messages":["...","..."]}',
     allowEmoji ? 'Émojis autorisés : ' + HUMAN_EMOJIS.join(' ') : 'Ne choisis jamais une réaction emoji.',
     '',
-    JSON.stringify({ discussion: transcript, messageADecider: trigger }),
+    JSON.stringify({ discussion: transcript, messageADecider: trigger, ...(memories.length ? { souvenirsSurInterlocuteur: memories } : {}) }),
   ].join('\n')
 }
 

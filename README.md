@@ -20,6 +20,8 @@ Le bot n'a pas de personnage imposé. Tu lui donnes un nom et un caractère (un 
 | 💬 **Discussion naturelle** | Le bot participe comme un membre : ni trop présent, ni trop absent. [En savoir plus](docs/discussion-naturelle.md) |
 | 🎭 **Personnalités** | Profils prêts à l'emploi, profils personnels, une personnalité différente par salon |
 | 🛡️ **Modération par IA** | Suggestions que tu valides, ou sanctions automatiques bornées. Appels, signalements, verdicts dans le ton du bot. [En savoir plus](docs/moderation.md) |
+| ⚖️ **Tribunal** | Quand quelqu'un propose un ban, le bot ouvre un salon privé temporaire, entend les deux côtés et rend un verdict, avec les admins invités. [En savoir plus](docs/tribunal.md) |
+| 🧠 **Mémoire** | Le bot retient des faits durables sur les membres qui l'acceptent, et chacun garde la main (/memoire). [En savoir plus](docs/memoire.md) |
 | 🎙️ **Vocal** | Le bot rejoint un salon, écoute la personne qui l'invite et répond à voix haute. [En savoir plus](docs/vocal.md) |
 | 👩‍💻 **Espace de code** | Éditeur intégré et scripts JavaScript isolés pour ajouter tes propres fonctions. [En savoir plus](docs/scripts.md) |
 | 🧠 **IA au choix** | Home Assistant (AI Task), API compatible OpenAI (OpenAI, Gemini, Ollama, OpenRouter…) ou Anthropic. [En savoir plus](docs/fournisseurs.md) |
@@ -56,6 +58,8 @@ Détails et variables : [Docker](docs/docker.md). Guide complet : [Démarrage](d
 - [Démarrage](docs/demarrage.md) : du portail Discord au premier message
 - [Discussion naturelle](docs/discussion-naturelle.md)
 - [Modération par IA](docs/moderation.md)
+- [Tribunal](docs/tribunal.md)
+- [Mémoire à long terme](docs/memoire.md)
 - [Espace de code](docs/scripts.md)
 - [Vocal](docs/vocal.md)
 - [Fournisseurs d'IA et de voix](docs/fournisseurs.md)
@@ -66,4 +70,4 @@ Détails et variables : [Docker](docs/docker.md). Guide complet : [Démarrage](d
 
 ## Vie privée en bref
 
-Les messages ne sont envoyés à ton fournisseur d'IA que lorsque le bot décide de parler ou que la modération les examine. La discussion naturelle ne conserve rien sur disque. Les clés et le jeton ne sont jamais affichés. Informe les membres de ton serveur avant d'activer ces modes : [détails](docs/securite.md).
+Les messages ne sont envoyés à ton fournisseur d'IA que lorsque le bot décide de parler ou que la modération les examine. La discussion naturelle ne conserve rien sur disque, et la mémoire à long terme est désactivée par défaut et soumise au consentement de chaque membre. Les clés et le jeton ne sont jamais affichés. Informe les membres de ton serveur avant d'activer ces modes : [détails](docs/securite.md).

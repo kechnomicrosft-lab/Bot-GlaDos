@@ -79,10 +79,10 @@ export function createAssist({ settings, personalities, providers, fetchImpl }) 
 
     generateText: (prompt, taskName = 'Task', signal) => generate(prompt, taskName, { signal }),
 
-    async converse({ mode, hints, transcript, trigger, style, attachments = [], channelId }, signal) {
+    async converse({ mode, hints, transcript, trigger, style, attachments = [], channelId, memories = [] }, signal) {
       const allowEmoji = settings.get('allow_emoji_reactions')
       const raw = await generate(
-        buildHumanPrompt({ botName: botName(), persona: persona(channelId), mode, hints, transcript, trigger, style, allowEmoji }),
+        buildHumanPrompt({ botName: botName(), persona: persona(channelId), mode, hints, transcript, trigger, style, allowEmoji, memories }),
         'Discord conversation', { signal, attachments },
       )
       return parseHumanDecision(raw, { allowEmoji })

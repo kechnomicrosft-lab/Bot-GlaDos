@@ -4,11 +4,12 @@ import { codePage } from './pages/code.js'
 import { dashboardPage } from './pages/dashboard.js'
 import { helpPage } from './pages/help.js'
 import { logsPage } from './pages/logs.js'
+import { memoryPage } from './pages/memory.js'
 import { moderationPage } from './pages/moderation.js'
 import { personalitiesPage } from './pages/personalities.js'
 import { quickPage, settingsPage } from './pages/settings.js'
 
-const pages = [dashboardPage, quickPage, settingsPage, personalitiesPage, moderationPage, codePage, logsPage, helpPage]
+const pages = [dashboardPage, quickPage, settingsPage, personalitiesPage, moderationPage, memoryPage, codePage, logsPage, helpPage]
 const root = document.querySelector('#app')
 let cleanup = null
 

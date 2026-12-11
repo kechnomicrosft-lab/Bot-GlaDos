@@ -19,7 +19,7 @@ class Users extends Map {
   }
 }
 
-function harness({ values = {}, denyMessageContent = false, sendTo = [] } = {}) {
+function harness({ values = {}, denyMessageContent = false, memory = null } = {}) {
   const clients = []
   const puts = []
   class FakeClient extends EventEmitter {
@@ -57,7 +57,7 @@ function harness({ values = {}, denyMessageContent = false, sendTo = [] } = {}) 
     converse: async (payload) => { converse.push(payload); return { action: 'reply', messages: ['salut toi'] } },
     withImages: (attachments, callback) => callback([]),
   }
-  const bot = createDiscordBot({ settings, assist, db, clientFactory: (intents) => new FakeClient(intents) })
+  const bot = createDiscordBot({ settings, assist, db, memory, clientFactory: (intents) => new FakeClient(intents) })
   return { bot, settings, clients, puts, converse, db }
 }
 
@@ -164,4 +164,72 @@ test('le contenu des messages n’est demandé que si une fonction en a besoin',
   assert.equal(wantsMessageContent(settings), false)
   settings.set('moderation_mode', 'suggest')
   assert.equal(wantsMessageContent(settings), true)
+})
+
+test('un salon ignoré n’est lu par personne : ni discussion, ni modules ; les autres salons restent actifs', async () => {
+  const { bot, clients } = harness({ values: { human_mode: true, human_delays: false, show_typing: false, ignored_channel_ids: 'c1,cat9' } })
+  const seen = []
+  bot.use({ onMessage: (incoming) => seen.push(incoming.channelId) })
+  await bot.start()
+  await until(() => bot.state.state === 'online')
+
+  const ignored = message('<@bot> tu es là ?', { mention: true })
+  clients[0].emit(Events.MessageCreate, ignored.message)
+  const inCategory = message('<@bot> et ici ?', { mention: true })
+  inCategory.message.channelId = 'c3'
+  inCategory.message.channel.parentId = 'cat9'
+  clients[0].emit(Events.MessageCreate, inCategory.message)
+  await new Promise((resolve) => setTimeout(resolve, 150))
+  assert.deepEqual(seen, [])
+  assert.equal(ignored.sent.length + inCategory.sent.length, 0)
+
+  const open = message('<@bot> salut', { mention: true })
+  open.message.channelId = 'c2'
+  clients[0].emit(Events.MessageCreate, open.message)
+  await until(() => open.sent.length === 1)
+  assert.deepEqual(seen, ['c2'])
+  bot.stop()
+})
+
+test('un salon réservé à un module n’est traité que par ce module (ni discussion, ni autres modules)', async () => {
+  const { bot, clients } = harness({ values: { human_mode: true, human_delays: false, show_typing: false } })
+  const owner = []
+  const other = []
+  bot.use({ ownsChannel: (channelId) => channelId === 'c1', onMessage: (incoming) => owner.push(incoming.channelId) })
+  bot.use({ onMessage: (incoming) => other.push(incoming.channelId) })
+  await bot.start()
+  await until(() => bot.state.state === 'online')
+
+  const reserved = message('<@bot> tu es là ?', { mention: true })
+  clients[0].emit(Events.MessageCreate, reserved.message)
+  await new Promise((resolve) => setTimeout(resolve, 150))
+  assert.deepEqual(owner, ['c1'])
+  assert.deepEqual(other, [])
+  assert.equal(reserved.sent.length, 0)
+
+  const normal = message('<@bot> salut', { mention: true })
+  normal.message.channelId = 'c2'
+  clients[0].emit(Events.MessageCreate, normal.message)
+  await until(() => normal.sent.length === 1)
+  assert.deepEqual(owner, ['c1', 'c2'])
+  assert.deepEqual(other, ['c2'])
+  bot.stop()
+})
+
+test('la discussion en mémoire transmet les souvenirs et consigne l’échange après la réponse', async () => {
+  const noted = []
+  const memory = { factsFor: (guildId, userId) => (userId === 'u1' ? ['aime le thé'] : []), note: (entry) => noted.push(entry) }
+  const { bot, clients, converse } = harness({ values: { human_mode: true, human_delays: false, show_typing: false }, memory })
+  await bot.start()
+  await until(() => bot.state.state === 'online')
+  const { message: incoming, sent } = message('<@bot> tu te souviens de moi ?', { mention: true })
+  clients[0].emit(Events.MessageCreate, incoming)
+  await until(() => sent.length === 1)
+  assert.deepEqual(converse[0].memories, ['aime le thé'])
+  assert.equal(noted.length, 1)
+  assert.equal(noted[0].userId, 'u1')
+  assert.equal(noted[0].guildId, 'g1')
+  assert.match(noted[0].user, /tu te souviens/)
+  assert.equal(noted[0].bot, 'salut toi')
+  bot.stop()
 })

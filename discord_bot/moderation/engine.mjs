@@ -11,7 +11,7 @@ const LABELS = { warn: 'Avertissement', timeout: 'Exclusion temporaire', kick: '
 const ICONS = { warn: '⚠️', timeout: '⏳', kick: '🚪', ban: '🔨', unban: '🕊️', lift: '✅' }
 
 export function createModeration({
-  settings, assist, personalities, db, store = createModerationStore(db), filters = createFilters(), now = Date.now,
+  settings, assist, personalities, db, now = Date.now, store = createModerationStore(db, now), filters = createFilters({ now }),
   log = () => {},
 }) {
   let client = null
@@ -219,17 +219,25 @@ export function createModeration({
     return id
   }
 
-  function propose({ message, judgement, flags, source, strikes }) {
+  function proposeFor({ guildId, channelId, messageId, userId, userName, judgement, flags = [], source, excerpt }) {
+    const strikes = store.strikes(guildId, userId)
     const decision = decideAction({ proposed: judgement.action, severity: judgement.severity, strikes, maxAction: settings.get('moderation_max_action') })
     if (decision.action === 'none') return null
     const minutes = decision.action === 'timeout'
       ? timeoutMinutes({ base: settings.get('moderation_timeout_minutes'), strikes, severity: judgement.severity }) : null
     return submit({
-      guildId: message.guild.id, channelId: message.channelId, messageId: message.id,
-      userId: message.author.id, userName: message.member?.displayName ?? message.author.displayName,
+      guildId, channelId, messageId, userId, userName,
       action: decision.action, source, severity: judgement.severity, rule: judgement.rule,
       reason: [judgement.reason, ...decision.reasons].filter(Boolean).join(' '),
-      verdict: judgement.verdict, excerpt: short(message.content, 300), flags, durationMinutes: minutes,
+      verdict: judgement.verdict, excerpt: short(excerpt, 300), flags, durationMinutes: minutes,
+    })
+  }
+
+  function propose({ message, judgement, flags, source }) {
+    return proposeFor({
+      guildId: message.guild.id, channelId: message.channelId, messageId: message.id,
+      userId: message.author.id, userName: message.member?.displayName ?? message.author.displayName,
+      judgement, flags, source, excerpt: message.content,
     })
   }
 
@@ -258,7 +266,7 @@ export function createModeration({
       origin = 'rule'
     }
     if (!judgement.violation) return null
-    return propose({ message, judgement, flags, source: origin, strikes })
+    return propose({ message, judgement, flags, source: origin })
   }
 
   async function handleMessage(message) {
@@ -393,7 +401,7 @@ export function createModeration({
   }
 
   return {
-    store,
+    store, isExempt, proposeFor, mode,
     counts: () => store.counts(),
     list: (options) => store.list(options),
     apply: (id, by) => apply(id, by),

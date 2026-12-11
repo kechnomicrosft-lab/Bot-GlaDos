@@ -3,13 +3,16 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createAssist } from './assist.mjs'
 import { commandNameFor, createDiscordBot } from './discord-bot.mjs'
+import { createMemory } from './memory/engine.mjs'
 import { createModeration } from './moderation/engine.mjs'
 import { createScriptHost } from './sandbox/host.mjs'
+import { createTribunal } from './tribunal/engine.mjs'
 import { createPersonalities } from './personality.mjs'
 import { createProviders } from './providers/index.mjs'
 import { openDatabase } from './storage/db.mjs'
 import { createSettings } from './storage/settings.mjs'
 import { createApiRoutes } from './web/api.mjs'
+import { createMemoryRoutes } from './web/memory-api.mjs'
 import { createModerationRoutes } from './web/moderation-api.mjs'
 import { createScriptsRoutes } from './web/scripts-api.mjs'
 import { createWebServer, resolveAuth } from './web/server.mjs'
@@ -24,12 +27,16 @@ const settings = createSettings({ db, options, env: process.env })
 const personalities = createPersonalities({ db, settings })
 const providers = createProviders({ settings, supervisorToken: process.env.SUPERVISOR_TOKEN })
 const assist = createAssist({ settings, personalities, providers })
-const bot = createDiscordBot({ settings, assist, db })
+const memory = createMemory({ settings, assist, db, log: (kind, level, message) => db.log(kind, level, message) })
+const bot = createDiscordBot({ settings, assist, db, memory })
 const moderation = createModeration({
   settings, assist, personalities, db,
   log: (kind, level, message) => { console.log('[' + kind + '] ' + message); db.log(kind, level, message) },
 })
 bot.use(moderation.hook)
+const tribunal = createTribunal({ settings, assist, personalities, db, moderation, log: (kind, level, message) => db.log(kind, level, message) })
+bot.use(tribunal.hook)
+bot.use(memory.hook)
 const scripts = createScriptHost({
   settings, db, assist, scriptsDir: join(dataDir, 'scripts'), appDir: here, runnerPath: join(here, 'sandbox', 'runner.mjs'),
   reserved: () => ['ping', 'voc', 'appel', 'deban', commandNameFor(settings.get('bot_name'))],
@@ -55,7 +62,8 @@ if (process.env.WEB_ENABLED !== 'false') {
   web = createWebServer({
     routes: [
       ...createApiRoutes({ settings, personalities, db, bot, assist, providers, restart, version }),
-      ...createModerationRoutes(moderation),
+      ...createModerationRoutes(moderation, tribunal),
+      ...createMemoryRoutes(memory, settings),
       ...createScriptsRoutes({ scripts, settings }),
     ],
     staticDirs: [join(here, 'web', 'public'), { prefix: '/vendor/monaco', dir: join(here, 'node_modules', 'monaco-editor', 'min') }],
@@ -79,6 +87,8 @@ process.on('unhandledRejection', () => console.error('Une opération asynchrone 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.once(signal, async () => {
     moderation.stop()
+    tribunal.stop()
+    memory.stop()
     scripts.stopAll()
     bot.stop()
     await web?.close()

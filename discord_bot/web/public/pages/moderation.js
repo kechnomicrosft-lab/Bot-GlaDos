@@ -10,7 +10,19 @@ const STATUS = {
 }
 const SOURCES = { ai: 'Analyse IA', rule: 'Règle automatique', report: 'Signalement', appeal: 'Appel', review: 'Réexamen', human: 'Modérateur' }
 const FLAGS = { invite: 'invitation', 'mass-mention': 'mentions de masse', flood: 'flood', repeat: 'répétition', caps: 'majuscules', keyword: 'mot surveillé' }
-const TABS = [['pending', 'À valider'], ['', 'Historique'], ['failed', 'Échecs']]
+const TABS = [['pending', 'À valider'], ['', 'Historique'], ['failed', 'Échecs'], ['trials', 'Procès']]
+const TRIAL_STATUS = { open: ['warn', 'En cours'], judged: ['ok', 'Jugé'], cancelled: ['', 'Annulé'], deleted: ['', 'Terminé'], interrupted: ['err', 'Interrompu'] }
+
+function trialCard(trial) {
+  const [tone, label] = TRIAL_STATUS[trial.status] ?? ['', trial.status]
+  return h('div', { class: 'card' },
+    h('div', { class: 'row between' },
+      h('div', {}, h('div', {}, h('strong', {}, 'Procès de ' + (trial.accused_name ?? trial.accused_id)), ' · demandé par ' + (trial.accuser_name ?? trial.accuser_id)),
+        h('div', { class: 'small muted' }, formatTime(trial.opened_at) + ' · #' + trial.id)),
+      h('span', { class: 'pill ' + tone }, label)),
+    trial.reason ? h('p', { style: 'margin:10px 0 0' }, h('span', { class: 'muted' }, 'Motif invoqué : '), trial.reason) : null,
+    trial.outcome ? h('p', { style: 'margin:4px 0 0' }, h('span', { class: 'muted' }, 'Issue : '), trial.outcome) : null)
+}
 
 function card(action, run) {
   const [icon, label] = ACTIONS[action.action] ?? ['•', action.action]
@@ -41,7 +53,8 @@ export const moderationPage = {
     let alive = true
     let tab = 'pending'
     const draw = async () => {
-      const [{ actions, counts }, { settings }] = await Promise.all([api('moderation/actions' + (tab ? '?status=' + tab : '')), api('settings')])
+      const isTrials = tab === 'trials'
+      const [{ actions, counts }, { settings }, trialData] = await Promise.all([api('moderation/actions' + (tab && !isTrials ? '?status=' + tab : '')), api('settings'), api('trials')])
       if (!alive) return
       const mode = settings.find((entry) => entry.key === 'moderation_mode')
       const run = async (action, verb) => {
@@ -60,7 +73,8 @@ export const moderationPage = {
           href: '#/moderation', class: value === tab ? 'active' : '',
           onclick: (event) => { event.preventDefault(); tab = value; draw() },
         }, label + (value && counts[value] ? ' (' + counts[value] + ')' : '')))),
-        actions.length ? h('div', { class: 'stack' }, actions.map((action) => card(action, run)))
+        isTrials ? (trialData.trials.length ? h('div', { class: 'stack' }, trialData.trials.map(trialCard)) : h('div', { class: 'card empty' }, 'Aucun procès pour le moment.'))
+          : actions.length ? h('div', { class: 'stack' }, actions.map((action) => card(action, run)))
           : h('div', { class: 'card empty' }, tab === 'pending' ? 'Aucune décision en attente.' : 'Aucune décision.'))
     }
     await draw()

@@ -14,10 +14,10 @@ export function commandNameFor(botName) {
 
 export function wantsMessageContent(settings) {
   return settings.get('human_mode') || settings.get('natural_text_triggers') || settings.get('analyze_server_messages') ||
-    settings.get('moderation_mode') !== 'off' || settings.get('scripts_enabled')
+    settings.get('moderation_mode') !== 'off' || settings.get('scripts_enabled') || settings.get('trial_enabled')
 }
 
-export function createDiscordBot({ settings, assist, db, clientFactory = (intents) => new Client({ intents, allowedMentions: { parse: [], repliedUser: false } }) }) {
+export function createDiscordBot({ settings, assist, db, memory = null, clientFactory = (intents) => new Client({ intents, allowedMentions: { parse: [], repliedUser: false } }) }) {
   const options = settings.view
   const botName = () => settings.get('bot_name').trim() || 'Bot'
   const hooks = []
@@ -38,18 +38,24 @@ export function createDiscordBot({ settings, assist, db, clientFactory = (intent
     db?.log(kind, level, message, data)
   }
 
+  const isIgnored = (channelId, parentId) => {
+    const ignored = settings.get('ignored_channel_ids').split(/[\s,]+/).filter(Boolean)
+    return ignored.includes(channelId) || (parentId ? ignored.includes(parentId) : false)
+  }
+
   const acceptsText = (channelId, parentId) => {
+    if (isIgnored(channelId, parentId)) return false
     const allowed = settings.get('text_channel_ids').split(/[\s,]+/).filter(Boolean)
     return !allowed.length || allowed.includes(channelId) || allowed.includes(parentId)
   }
 
   settings.onChange((key) => {
     if (!client) return
-    if (['human_mode', 'natural_text_triggers', 'analyze_server_messages', 'moderation_mode', 'scripts_enabled'].includes(key)) {
+    if (['human_mode', 'natural_text_triggers', 'analyze_server_messages', 'moderation_mode', 'scripts_enabled', 'trial_enabled'].includes(key)) {
       state.restartRequired = wantsMessageContent(settings) && !state.messageContentGranted
     }
     if (key === 'bot_name') state.restartRequired = true
-    if (['moderation_mode', 'moderation_appeals', 'scripts_enabled'].includes(key) && client.isReady?.()) void registerCommands()
+    if (['moderation_mode', 'moderation_appeals', 'scripts_enabled', 'memory_enabled', 'memory_consent'].includes(key) && client.isReady?.()) void registerCommands()
   })
 
   async function registerCommands() {
@@ -134,7 +140,7 @@ export function createDiscordBot({ settings, assist, db, clientFactory = (intent
       minutes: options.context_minutes, entries: options.context_entries, timeZone: options.conversation_timezone,
     })
     humanChat = createHumanChat({
-      client, options, assist, presence, botName,
+      client, options, assist, presence, botName, memory,
       withImages: (attachments, callback) => assist.withImages(attachments, callback),
     })
 
@@ -157,10 +163,13 @@ export function createDiscordBot({ settings, assist, db, clientFactory = (intent
     client.on(Events.VoiceStateUpdate, (before, after) => voice.updateState(before, after, client.user.id))
 
     client.on(Events.MessageCreate, (message) => {
+      if (isIgnored(message.channelId, message.channel?.parentId)) return
+      const owned = hooks.some((hook) => hook.ownsChannel?.(message.channelId))
       for (const hook of hooks) {
+        if (owned && !hook.ownsChannel?.(message.channelId)) continue
         try { hook.onMessage?.(message) } catch { log('hook', 'error', 'Un module a échoué sur un message.') }
       }
-      if (!message.guildId || message.webhookId || !assist.available || !acceptsText(message.channelId, message.channel?.parentId)) return
+      if (owned || !message.guildId || message.webhookId || !assist.available || !acceptsText(message.channelId, message.channel?.parentId)) return
       if (options.human_mode) {
         if (!message.author.bot && tryVoiceJoin(message)) return
         humanChat.handle(message)

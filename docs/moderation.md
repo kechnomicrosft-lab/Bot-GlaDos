@@ -39,6 +39,10 @@ Les annonces de sanction, de refus d'appel et de déban suivent la **personnalit
 
 En mode suggestions, les levées de sanction passent aussi par ta validation.
 
+## Tribunal
+
+Quand quelqu'un propose un ban, le bot peut ouvrir un salon privé temporaire et rendre un verdict, qui passe par les mêmes garde-fous. Voir [Tribunal](tribunal.md).
+
 ## Journal et annulation
 
 Chaque décision est consignée dans la page **Modération** de l'interface, avec un bouton **Annuler** : il lève l'exclusion, débannit, etc. Les extraits de messages conservés pour la revue sont effacés après 30 jours.
