@@ -122,7 +122,7 @@ export function createDiscordBot({ settings, assist, db, clientFactory = (intent
 
   function buildClient(withMessageContent) {
     return clientFactory([
-      GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates,
+      GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessageReactions,
       ...(withMessageContent ? [GatewayIntentBits.MessageContent] : []),
     ])
   }
@@ -147,6 +147,11 @@ export function createDiscordBot({ settings, assist, db, clientFactory = (intent
       await registerCommands()
       if (!assist.available) log('config', 'warn', 'Conversation inactive : configure un fournisseur d’IA dans les réglages.')
       for (const hook of hooks) await hook.onReady?.(client)
+    })
+
+    client.on(Events.MessageReactionAdd, (reaction, user) => {
+      if (user.bot || reaction.message.author?.id !== client.user?.id) return
+      presence.engaged(reaction.message.channelId)
     })
 
     client.on(Events.VoiceStateUpdate, (before, after) => voice.updateState(before, after, client.user.id))

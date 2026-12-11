@@ -243,6 +243,12 @@ export function createPresence({
       return { trigger: entry.trigger, entry }
     },
 
+    engaged(channelId) {
+      const state = channel(channelId)
+      state.ignored = 0
+      state.outcome = null
+    },
+
     target(channelId, authorId) {
       channel(channelId).target = authorId
     },

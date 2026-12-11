@@ -121,6 +121,22 @@ test('après trois interventions sans écho, le bot se tait en ambiance', () => 
   assert.equal(decision.probability, 0)
 })
 
+test('une réaction d’un membre à un message du bot lève le silence imposé par les messages ignorés', () => {
+  const h = harness({ level: 5 })
+  h.say('anna', 'bonjour')
+  for (let i = 0; i < 3; i++) {
+    h.bot('commentaire', 'anna')
+    for (const who of ['ben', 'carl', 'ben', 'carl']) h.say(who, 'autre sujet', { after: 15000 })
+    h.presence.evaluate('c')
+    h.advance(100_000)
+  }
+  h.say('ben', 'quelqu’un a une idée ?')
+  assert.equal(h.probability(), 0)
+  h.presence.engaged('c')
+  h.say('ben', 'et pour le week-end ?')
+  assert.ok(h.probability() > 0)
+})
+
 test('un salon où le bot parle déjà beaucoup le freine', () => {
   const h = harness({ level: 3 })
   for (let i = 0; i < 6; i++) {
