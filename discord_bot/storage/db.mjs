@@ -32,6 +32,34 @@ const migrations = [
   );
   CREATE INDEX events_at ON events (at);
   `,
+  `
+  CREATE TABLE mod_actions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at INTEGER NOT NULL,
+    guild_id TEXT NOT NULL,
+    channel_id TEXT,
+    message_id TEXT,
+    user_id TEXT NOT NULL,
+    user_name TEXT,
+    action TEXT NOT NULL,
+    status TEXT NOT NULL,
+    source TEXT NOT NULL,
+    severity TEXT,
+    rule TEXT,
+    reason TEXT,
+    verdict TEXT,
+    excerpt TEXT,
+    flags TEXT,
+    duration_minutes INTEGER,
+    related_id INTEGER,
+    resolved_by TEXT,
+    resolved_at INTEGER,
+    reviewed_at INTEGER,
+    error TEXT
+  );
+  CREATE INDEX mod_user ON mod_actions (guild_id, user_id, at);
+  CREATE INDEX mod_status ON mod_actions (status, at);
+  `,
 ]
 
 const EVENT_LIMIT = 2000

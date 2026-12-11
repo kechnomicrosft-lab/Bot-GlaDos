@@ -3,11 +3,13 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createAssist } from './assist.mjs'
 import { createDiscordBot } from './discord-bot.mjs'
+import { createModeration } from './moderation/engine.mjs'
 import { createPersonalities } from './personality.mjs'
 import { createProviders } from './providers/index.mjs'
 import { openDatabase } from './storage/db.mjs'
 import { createSettings } from './storage/settings.mjs'
 import { createApiRoutes } from './web/api.mjs'
+import { createModerationRoutes } from './web/moderation-api.mjs'
 import { createWebServer, resolveAuth } from './web/server.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -21,6 +23,11 @@ const personalities = createPersonalities({ db, settings })
 const providers = createProviders({ settings, supervisorToken: process.env.SUPERVISOR_TOKEN })
 const assist = createAssist({ settings, personalities, providers })
 const bot = createDiscordBot({ settings, assist, db })
+const moderation = createModeration({
+  settings, assist, personalities, db,
+  log: (kind, level, message) => { console.log('[' + kind + '] ' + message); db.log(kind, level, message) },
+})
+bot.use(moderation.hook)
 
 async function restart() {
   if (process.env.SUPERVISOR_TOKEN) {
@@ -38,7 +45,7 @@ let web = null
 if (process.env.WEB_ENABLED !== 'false') {
   const auth = resolveAuth({ env: process.env, db })
   web = createWebServer({
-    routes: createApiRoutes({ settings, personalities, db, bot, assist, providers, restart, version }),
+    routes: [...createApiRoutes({ settings, personalities, db, bot, assist, providers, restart, version }), ...createModerationRoutes(moderation)],
     auth,
     log: (message) => console.error('[web] ' + message),
   })
@@ -58,6 +65,7 @@ process.on('unhandledRejection', () => console.error('Une opération asynchrone 
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.once(signal, async () => {
+    moderation.stop()
     bot.stop()
     await web?.close()
     db.close()

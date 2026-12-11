@@ -77,6 +77,8 @@ export function createAssist({ settings, personalities, providers, fetchImpl }) 
       return null
     },
 
+    generateText: (prompt, taskName = 'Task', signal) => generate(prompt, taskName, { signal }),
+
     async converse({ mode, hints, transcript, trigger, style, attachments = [], channelId }, signal) {
       const allowEmoji = settings.get('allow_emoji_reactions')
       const raw = await generate(

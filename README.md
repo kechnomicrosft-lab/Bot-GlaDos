@@ -44,6 +44,38 @@ L’app n’exige plus Home Assistant pour l’IA :
 
 L’image peut tourner seule : `docker run -d -p 8099:8099 -v bot-data:/data -e DISCORD_TOKEN=... ghcr.io/kechnomicrosft-lab/bot-glados:<version>`. L’interface est alors protégée par un jeton affiché dans les journaux au premier démarrage (ou imposé via `WEB_TOKEN`). Place-la derrière un proxy HTTPS si tu l’exposes hors de ton réseau. Les réglages peuvent aussi venir de variables `BOT_<NOM_EN_MAJUSCULES>`, par exemple `BOT_AI_PROVIDER=openai` et `BOT_OPENAI_API_KEY=...`.
 
+## Modération par IA (depuis la 0.5.0)
+
+Active-la dans **Réglages → Modération** (ou dans les réglages rapides). Elle requiert **Message Content Intent** et les permissions Discord correspondantes : utilise le lien « Inviter (avec modération) » de la page Aide.
+
+| Mode | Comportement |
+| --- | --- |
+| Désactivée | Rien n’est lu |
+| Suggestions | Le bot propose une sanction dans le salon de modération, avec les boutons **Appliquer** et **Rejeter**. Rien n’est fait sans validation |
+| Automatique | Le bot applique lui-même, dans la limite de la **sanction maximale** choisie |
+
+**Comment il décide.** Des filtres locaux gratuits repèrent invitations, mentions de masse, flood, répétitions, majuscules et mots surveillés. Seuls les messages suspects sont envoyés à l’IA (ou tous, si tu choisis « tous les messages »). L’IA juge avec les règles que tu as écrites, le contexte récent et les antécédents, et propose une sanction. Une politique déterministe encadre ensuite sa proposition :
+
+- la sanction est plafonnée selon la gravité (faible : avertissement, moyenne : exclusion, élevée : expulsion, critique : bannissement) ;
+- elle est relevée pour les récidivistes (2 sanctions en 30 jours : exclusion minimum, 5 : expulsion) ;
+- elle ne dépasse jamais la sanction maximale réglée ;
+- les administrateurs, les modérateurs, le propriétaire, les bots et les rôles exemptés ne sont jamais analysés.
+
+Sans IA disponible, seuls le flood, les mentions de masse et les répétitions sont sanctionnés (exclusion).
+
+**Le caractère du bot.** Les annonces de sanction, de refus d’appel et de déban suivent la personnalité active : GLaDOS sermonne avec ironie, un profil « pro » reste factuel. Désactive « Verdicts dans le ton du bot » pour des annonces neutres.
+
+**Appels et débans.**
+
+- /appel : un membre sanctionné (avertissement ou exclusion) plaide sa cause. L’IA tranche selon son caractère et les règles. Un appel par sanction.
+- /deban (permission Bannir) : réexamen d’un bannissement avec plaidoirie. L’IA propose le déban ou le refuse.
+- **Réexamen automatique** : avec « Réexamen automatique des bannissements », l’IA relit chaque bannissement qu’elle a prononcé après le délai choisi et peut proposer un déban.
+- Clic droit sur un message → Applications → **Signaler au modérateur IA** : n’importe quel membre peut demander l’examen d’un message.
+
+En mode suggestions, les levées de sanction passent aussi par validation. Chaque décision est consignée dans la page **Modération** de l’interface, avec un bouton **Annuler** (lève l’exclusion, débannit, etc.). Les extraits de messages conservés pour la revue sont effacés après 30 jours.
+
+**Vie privée.** Les messages analysés sont envoyés au fournisseur d’IA choisi. Informe les membres avant d’activer la modération.
+
 ## Mode discussion naturelle (recommandé)
 
 Active `human_mode` pour que le bot se comporte comme un membre du serveur et non comme un chatbot. Il requiert **Message Content Intent** dans le portail développeur Discord. Le nom du bot (`bot_name`) et sa personnalité (`personality`) sont libres : GLaDOS n’est qu’un réglage par défaut.

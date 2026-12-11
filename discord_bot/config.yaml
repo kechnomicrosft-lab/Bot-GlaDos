@@ -1,5 +1,5 @@
 name: "Discord Bot Host"
-version: "0.4.0"
+version: "0.5.0"
 slug: discord_bot
 description: "Bot Discord avec conversation et voix GLaDOS via Home Assistant."
 arch:

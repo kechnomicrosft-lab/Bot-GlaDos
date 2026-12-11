@@ -49,7 +49,17 @@ export function createDiscordBot({ settings, assist, db, clientFactory = (intent
       state.restartRequired = wantsMessageContent(settings) && !state.messageContentGranted
     }
     if (key === 'bot_name') state.restartRequired = true
+    if (['moderation_mode', 'moderation_appeals', 'scripts_enabled'].includes(key) && client.isReady?.()) void registerCommands()
   })
+
+  async function registerCommands() {
+    try {
+      await client.rest.put(Routes.applicationCommands(client.user.id), { body: commandList() })
+      log('discord', 'info', 'Commandes enregistrées : ' + commandList().map((command) => '/' + command.name).join(', '))
+    } catch {
+      log('discord', 'error', 'Échec de l’enregistrement des commandes.')
+    }
+  }
 
   function commandList() {
     const name = botName()
@@ -133,12 +143,7 @@ export function createDiscordBot({ settings, assist, db, clientFactory = (intent
       state.applicationId = readyClient.user.id
       state.startedAt = Date.now()
       log('discord', 'info', 'Connecté à Discord en tant que ' + readyClient.user.tag + '.')
-      try {
-        await client.rest.put(Routes.applicationCommands(readyClient.user.id), { body: commandList() })
-        log('discord', 'info', 'Commandes enregistrées : ' + commandList().map((command) => '/' + command.name).join(', '))
-      } catch {
-        log('discord', 'error', 'Échec de l’enregistrement des commandes.')
-      }
+      await registerCommands()
       if (!assist.available) log('config', 'warn', 'Conversation inactive : configure un fournisseur d’IA dans les réglages.')
       for (const hook of hooks) await hook.onReady?.(client)
     })
@@ -342,6 +347,7 @@ export function createDiscordBot({ settings, assist, db, clientFactory = (intent
     get client() { return client },
 
     use(hook) { hooks.push(hook) },
+    registerCommands,
 
     async start() {
       const token = settings.get('discord_token')
