@@ -53,6 +53,7 @@ export function createDiscordBot({ settings, assist, db, clientFactory = (intent
   })
 
   async function registerCommands() {
+    if (!client?.isReady?.()) return
     try {
       await client.rest.put(Routes.applicationCommands(client.user.id), { body: commandList() })
       log('discord', 'info', 'Commandes enregistrées : ' + commandList().map((command) => '/' + command.name).join(', '))

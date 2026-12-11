@@ -44,6 +44,23 @@ L’app n’exige plus Home Assistant pour l’IA :
 
 L’image peut tourner seule : `docker run -d -p 8099:8099 -v bot-data:/data -e DISCORD_TOKEN=... ghcr.io/kechnomicrosft-lab/bot-glados:<version>`. L’interface est alors protégée par un jeton affiché dans les journaux au premier démarrage (ou imposé via `WEB_TOKEN`). Place-la derrière un proxy HTTPS si tu l’exposes hors de ton réseau. Les réglages peuvent aussi venir de variables `BOT_<NOM_EN_MAJUSCULES>`, par exemple `BOT_AI_PROVIDER=openai` et `BOT_OPENAI_API_KEY=...`.
 
+## Espace de code (depuis la 0.6.0)
+
+La page **Code** de l’interface contient un éditeur (Monaco, avec auto-complétion de l’API) pour écrire tes propres fonctions en JavaScript : réagir à un mot, ajouter une commande slash, interroger l’IA du bot, retenir des données. Quatre modèles de départ sont fournis, dont un **modèle GLaDOS** : GLaDOS n’est plus le bot, c’est un exemple parmi d’autres.
+
+```js
+bot.on('message', async (message) => {
+  if (message.content === '!ping') await message.reply('pong')
+})
+
+bot.command('resume', 'Résume un texte', async (ctx) => {
+  await ctx.reply(await bot.ai.ask('Résume en une phrase : ' + ctx.text))
+}, { option: { name: 'texte', description: 'Le texte' } })
+```n
+L’API : `bot.on('message' | 'ready')`, `bot.command()`, `bot.ai.ask()`, `bot.store.get/set/delete()` (stockage conservé entre les redémarrages), `bot.log()`. Les messages reçus ne contiennent que des données simples (auteur, texte, salon) et les actions se limitent à répondre, réagir et écrire dans un salon.
+
+**Sécurité.** Active **Exécuter les scripts personnalisés** (Réglages rapides ou Avancé). Chaque script tourne dans son propre processus Node avec le modèle de permissions : il ne voit ni le jeton Discord (jamais transmis), ni la base de données, ni les fichiers du système, et ne peut pas lancer de sous-processus. Un chien de garde arrête les boucles infinies ; la mémoire est limitée ; les envois de messages et les appels à l’IA sont limités en fréquence. **Limite connue** : le modèle de permissions de Node ne filtre pas le réseau, donc un script peut faire des requêtes web et atteindre ton réseau local. N’exécute que du code en lequel tu as confiance. Sans le modèle de permissions (Node trop ancien), les scripts sont désactivés.
+
 ## Modération par IA (depuis la 0.5.0)
 
 Active-la dans **Réglages → Modération** (ou dans les réglages rapides). Elle requiert **Message Content Intent** et les permissions Discord correspondantes : utilise le lien « Inviter (avec modération) » de la page Aide.

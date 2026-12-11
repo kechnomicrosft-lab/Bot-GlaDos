@@ -93,8 +93,11 @@ export function createWebServer({ routes = [], auth = { mode: 'none' }, staticDi
   }
 
   async function serveStatic(res, pathname) {
-    const relative = normalize(pathname === '/' ? '/index.html' : pathname).replace(/^[/\\]+/, '')
-    for (const root of staticDirs) {
+    for (const entry of staticDirs) {
+      const root = typeof entry === 'string' ? entry : entry.dir
+      const prefix = typeof entry === 'string' ? '' : entry.prefix
+      if (prefix && !pathname.startsWith(prefix + '/')) continue
+      const relative = normalize(pathname === '/' ? '/index.html' : pathname.slice(prefix.length)).replace(/^[/\\]+/, '')
       const file = join(root, relative)
       if (file !== root && !file.startsWith(root + sep)) continue
       try {

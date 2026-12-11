@@ -2,14 +2,16 @@ import { readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createAssist } from './assist.mjs'
-import { createDiscordBot } from './discord-bot.mjs'
+import { commandNameFor, createDiscordBot } from './discord-bot.mjs'
 import { createModeration } from './moderation/engine.mjs'
+import { createScriptHost } from './sandbox/host.mjs'
 import { createPersonalities } from './personality.mjs'
 import { createProviders } from './providers/index.mjs'
 import { openDatabase } from './storage/db.mjs'
 import { createSettings } from './storage/settings.mjs'
 import { createApiRoutes } from './web/api.mjs'
 import { createModerationRoutes } from './web/moderation-api.mjs'
+import { createScriptsRoutes } from './web/scripts-api.mjs'
 import { createWebServer, resolveAuth } from './web/server.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -28,6 +30,12 @@ const moderation = createModeration({
   log: (kind, level, message) => { console.log('[' + kind + '] ' + message); db.log(kind, level, message) },
 })
 bot.use(moderation.hook)
+const scripts = createScriptHost({
+  settings, db, assist, scriptsDir: join(dataDir, 'scripts'), appDir: here, runnerPath: join(here, 'sandbox', 'runner.mjs'),
+  reserved: () => ['ping', 'voc', 'appel', 'deban', commandNameFor(settings.get('bot_name'))],
+  onCommandsChanged: () => void bot.registerCommands(),
+})
+bot.use(scripts.hook)
 
 async function restart() {
   if (process.env.SUPERVISOR_TOKEN) {
@@ -45,7 +53,12 @@ let web = null
 if (process.env.WEB_ENABLED !== 'false') {
   const auth = resolveAuth({ env: process.env, db })
   web = createWebServer({
-    routes: [...createApiRoutes({ settings, personalities, db, bot, assist, providers, restart, version }), ...createModerationRoutes(moderation)],
+    routes: [
+      ...createApiRoutes({ settings, personalities, db, bot, assist, providers, restart, version }),
+      ...createModerationRoutes(moderation),
+      ...createScriptsRoutes({ scripts, settings }),
+    ],
+    staticDirs: [join(here, 'web', 'public'), { prefix: '/vendor/monaco', dir: join(here, 'node_modules', 'monaco-editor', 'min') }],
     auth,
     log: (message) => console.error('[web] ' + message),
   })
@@ -66,6 +79,7 @@ process.on('unhandledRejection', () => console.error('Une opération asynchrone 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.once(signal, async () => {
     moderation.stop()
+    scripts.stopAll()
     bot.stop()
     await web?.close()
     db.close()
