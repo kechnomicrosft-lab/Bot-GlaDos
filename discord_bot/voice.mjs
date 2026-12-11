@@ -86,6 +86,7 @@ export function createVoice(assist) {
 
   return {
     owner(guildId) { return sessions.get(guildId)?.owner },
+    count: () => sessions.size,
     leaveAll,
     leave,
     updateState(oldState, newState, botId) {

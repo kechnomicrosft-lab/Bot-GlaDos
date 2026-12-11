@@ -1,4 +1,4 @@
-import { setTimeout as delay } from 'node:timers/promises'
+﻿import { setTimeout as delay } from 'node:timers/promises'
 import { cleanMessages, jitter, readingDelay, typingDelay } from './humanize.mjs'
 
 const MAX_WAIT = 25_000
@@ -10,9 +10,10 @@ export function createHumanChat({
 }) {
   const timers = new Map()
   const busy = new Set()
-  const humanDelays = options.human_delays !== false
-  const debug = options.debug_presence === true
-  const wait = (ms) => (humanDelays && ms > 0 ? sleep(ms) : Promise.resolve())
+  const humanDelays = () => options.human_delays !== false
+  const debug = () => options.debug_presence === true
+  const name = () => (typeof botName === 'function' ? botName() : botName)
+  const wait = (ms) => (humanDelays() && ms > 0 ? sleep(ms) : Promise.resolve())
 
   function toEvent(message) {
     const selfId = client.user.id
@@ -43,7 +44,7 @@ export function createHumanChat({
     const base = trigger === 'direct' ? jitter(1500, 3500, random)
       : trigger === 'followup' ? jitter(2500, 5500, random)
         : jitter(4000, 9000, random)
-    let due = now + (humanDelays ? base : 0)
+    let due = now + (humanDelays() ? base : 0)
     if (slot) {
       if (slot.direct) due = Math.min(due, slot.due)
       due = Math.min(due, slot.firstAt + MAX_WAIT)
@@ -67,7 +68,7 @@ export function createHumanChat({
 
   async function run(channelId) {
     const decision = presence.evaluate(channelId)
-    if (debug) {
+    if (debug()) {
       console.log('Présence : ' + decision.mode + ' p=' + decision.probability.toFixed(2) +
         (decision.speak ? ' → parle' : ' → silence') + ' (' + decision.reasons.join(', ') + ')')
     }
@@ -101,6 +102,7 @@ export function createHumanChat({
         transcript: presence.transcript(channelId),
         trigger: { speaker: trigger.authorName, text: trigger.text, hasImage: trigger.hasMedia },
         style: presence.style(channelId),
+        channelId,
       }
       const ask = (attachments) => assist.converse({ ...payload, attachments })
       const result = await withImages(options.analyze_images === false ? new Map() : message.attachments, ask)
@@ -119,7 +121,7 @@ export function createHumanChat({
         return
       }
 
-      const messages = cleanMessages(result.messages, { botName })
+      const messages = cleanMessages(result.messages, { botName: name() })
       if (!messages.length) return
       presence.target(channelId, trigger.authorId)
       for (const [index, text] of messages.entries()) {

@@ -7,6 +7,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
-COPY *.mjs ./
+COPY . .
 
-CMD ["node", "bot.mjs"]
+ENV DATA_DIR=/data
+CMD ["node", "--disable-warning=ExperimentalWarning", "bot.mjs"]

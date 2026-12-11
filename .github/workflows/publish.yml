@@ -29,12 +29,8 @@ jobs:
       - name: Check Node.js modules
         run: |
           npm ci --no-audit --no-fund
-          node --check bot.mjs
-          node --check assist.mjs
-          node --check voice.mjs
-          node --check presence.mjs
-          node --check human-chat.mjs
-          node --input-type=module -e "import './voice.mjs'; import './assist.mjs'; import './human-chat.mjs'"
+          for file in *.mjs */*.mjs; do case "$file" in test/*) continue;; esac; node --check "$file"; done
+          node --input-type=module -e "import './discord-bot.mjs'; import './assist.mjs'"
           npm test
       - name: Read image and version from Home Assistant metadata
         id: app

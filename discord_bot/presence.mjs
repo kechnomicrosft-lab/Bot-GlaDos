@@ -33,8 +33,25 @@ function nameMatchers(names) {
 export function createPresence({
   level = 3, names = [], now = Date.now, random = Math.random,
 } = {}) {
-  const L = LEVELS[clamp(Math.round(level), 1, 5)] ?? LEVELS[3]
-  const match = nameMatchers(names)
+  const config = () => LEVELS[clamp(Math.round(typeof level === 'function' ? level() : level), 1, 5)] ?? LEVELS[3]
+  const L = {
+    get ambient() { return config().ambient },
+    get share() { return config().share },
+    get gap() { return config().gap },
+    get follow() { return config().follow },
+  }
+  let matchKey = null
+  let matchCache = null
+  const matcher = () => {
+    const list = typeof names === 'function' ? names() : names
+    const key = list.join('|')
+    if (key !== matchKey) {
+      matchKey = key
+      matchCache = nameMatchers(list)
+    }
+    return matchCache
+  }
+  const match = { named: (text) => matcher().named(text), vocative: (text) => matcher().vocative(text) }
   const channels = new Map()
 
   function channel(id) {
@@ -198,7 +215,7 @@ export function createPresence({
   }
 
   return {
-    level: L,
+    get level() { return config() },
 
     record(event) {
       const state = channel(event.channelId)

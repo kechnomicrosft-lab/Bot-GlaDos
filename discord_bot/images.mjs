@@ -14,11 +14,51 @@ function detectImageType(bytes) {
   return null
 }
 
-export async function withDiscordImages(attachments, callback) {
+export async function downloadDiscordImages(attachments, fetchImpl = globalThis.fetch) {
   const images = [...attachments.values()].filter((attachment) => attachment.contentType?.startsWith('image/'))
-  if (!images.length) return callback([])
+  if (!images.length) return []
   const supported = images.filter((image) => extensions.has(image.contentType) && image.size <= maxBytes).slice(0, 2)
   if (!supported.length) throw new Error('UnsupportedDiscordImage')
+
+  const downloaded = []
+  for (const attachment of supported) {
+    const url = new URL(attachment.url)
+    if (url.protocol !== 'https:' || !['cdn.discordapp.com', 'media.discordapp.net'].includes(url.host) || !url.pathname.startsWith('/attachments/')) {
+      throw new Error('InvalidDiscordImageUrl')
+    }
+    const response = await fetchImpl(url, { redirect: 'error', signal: AbortSignal.timeout(10000) })
+    const mime = response.headers.get('content-type')?.split(';')[0]
+    if (!response.ok || !response.body) {
+      console.error('Téléchargement image Discord : HTTP ' + response.status)
+      await response.body?.cancel()
+      throw new Error('InvalidDiscordImage')
+    }
+    const chunks = []
+    let length = 0
+    for await (const chunk of response.body) {
+      length += chunk.length
+      if (length > maxBytes) throw new Error('DiscordImageTooLarge')
+      chunks.push(chunk)
+    }
+    if (!length) throw new Error('InvalidDiscordImage')
+    const content = Buffer.concat(chunks)
+    const type = detectImageType(content)
+    if (!type || (mime && mime !== 'application/octet-stream' && mime !== type)) {
+      throw new Error('InvalidDiscordImage')
+    }
+    downloaded.push({ type, content })
+  }
+  return downloaded
+}
+
+export async function withInlineImages(attachments, callback, fetchImpl) {
+  const images = await downloadDiscordImages(attachments, fetchImpl)
+  return callback(images.map((image) => ({ mime: image.type, data: image.content })))
+}
+
+export async function withDiscordImages(attachments, callback, fetchImpl) {
+  const images = await downloadDiscordImages(attachments, fetchImpl)
+  if (!images.length) return callback([])
 
   const directory = await mkdtemp('/media/glados-discord-').catch((error) => {
     console.error('Création du dossier média Discord impossible. Code : ' + (error.code ?? 'inconnu'))
@@ -26,36 +66,12 @@ export async function withDiscordImages(attachments, callback) {
   })
   try {
     const files = []
-    for (const attachment of supported) {
-      const url = new URL(attachment.url)
-      if (url.protocol !== 'https:' || !['cdn.discordapp.com', 'media.discordapp.net'].includes(url.host) || !url.pathname.startsWith('/attachments/')) {
-        throw new Error('InvalidDiscordImageUrl')
-      }
-      const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(10000) })
-      const mime = response.headers.get('content-type')?.split(';')[0]
-      if (!response.ok || !response.body) {
-        console.error('Téléchargement image Discord : HTTP ' + response.status)
-        await response.body?.cancel()
-        throw new Error('InvalidDiscordImage')
-      }
-      const chunks = []
-      let length = 0
-      for await (const chunk of response.body) {
-        length += chunk.length
-        if (length > maxBytes) throw new Error('DiscordImageTooLarge')
-        chunks.push(chunk)
-      }
-      if (!length) throw new Error('InvalidDiscordImage')
-      const content = Buffer.concat(chunks)
-      const type = detectImageType(content)
-      if (!type || (mime && mime !== 'application/octet-stream' && mime !== type)) {
-        throw new Error('InvalidDiscordImage')
-      }
-      const filename = files.length + '.' + extensions.get(type)
-      await writeFile(join(directory, filename), content, { flag: 'wx' })
+    for (const image of images) {
+      const filename = files.length + '.' + extensions.get(image.type)
+      await writeFile(join(directory, filename), image.content, { flag: 'wx' })
       files.push({
         media_content_id: 'media-source://media_source/local/' + basename(directory) + '/' + filename,
-        media_content_type: type,
+        media_content_type: image.type,
       })
     }
     return await callback(files)

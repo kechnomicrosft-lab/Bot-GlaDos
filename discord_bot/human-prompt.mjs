@@ -6,13 +6,6 @@ const situations = {
   ambient: 'Personne ne t’a sollicité. Par défaut, ignore. Ne parle que si tu as quelque chose de naturel à ajouter, comme le ferait un membre du salon : une réponse utile à une question restée sans réponse, une blague, une réaction sincère. N’interviens pas dans un échange entre deux personnes.',
 }
 
-export function defaultPersona(botName) {
-  if (/^glados$/iu.test(botName.trim())) {
-    return 'GLaDOS : sarcastique, pince-sans-rire, faussement polie, condescendante avec humour. Version détendue, jamais robotique, jamais de longs monologues.'
-  }
-  return 'Amical, curieux, avec de l’humour. Tu as ton avis et tu le donnes simplement.'
-}
-
 export function buildHumanPrompt({ botName, persona, mode, hints = [], transcript, trigger, style, allowEmoji = true }) {
   return [
     'Tu es ' + botName + ', un membre de ce serveur Discord. Tu n’es pas un assistant et tu ne le dis jamais.',
