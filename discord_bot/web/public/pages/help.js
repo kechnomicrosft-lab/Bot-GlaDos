@@ -34,6 +34,11 @@ export const helpPage = {
         step(4, 'Choisir le moteur d’IA',
           h('p', {}, 'Dans Réglages → Intelligence artificielle : Home Assistant (AI Task), une API compatible OpenAI (OpenAI, Gemini, Ollama local, OpenRouter…) ou Anthropic. Utilise « Tester l’IA » sur le tableau de bord pour vérifier.')),
         step(5, 'Régler la présence',
-          h('p', {}, 'Dans Réglages rapides, active la discussion naturelle et choisis un niveau de présence. Le bot répond toujours quand on lui parle ; le niveau règle seulement ses interventions spontanées.'))))
+          h('p', {}, 'Dans Réglages rapides, active la discussion naturelle et choisis un niveau de présence. Le bot répond toujours quand on lui parle ; le niveau règle seulement ses interventions spontanées.')),
+        step(6, 'Aller plus loin',
+          h('p', {}, h('strong', {}, 'Modération : '), 'choisis le mode « suggestions » pour valider chaque sanction toi-même, indique un salon de modération et colle les règles du serveur. Utilise le lien d’invitation « avec modération » pour donner au bot les permissions nécessaires.'),
+          h('p', {}, h('strong', {}, 'Vocal : '), 'configure l’écoute et la parole (Réglages → Vocal), puis invite le bot avec /voc rejoindre ou en lui écrivant « viens voc ».'),
+          h('p', {}, h('strong', {}, 'Code : '), 'la page Code permet d’écrire tes propres fonctions. Les scripts doivent d’abord être activés ; ils tournent isolés, mais ont accès au réseau.'),
+          h('p', {}, h('strong', {}, 'Redémarrage : '), 'certains réglages (nom du bot, lecture des messages) ne s’appliquent qu’après un redémarrage ; l’interface te le signale.'))))
   },
 }

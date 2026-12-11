@@ -60,7 +60,7 @@ export const dashboardPage = {
 
     async function restart() {
       await api('restart', { method: 'POST' })
-      toast('Redémarrage en cours…')
+      toast('Redémarrage en cours… Si l’app ne revient pas dans une minute, relance-la depuis Home Assistant.')
     }
 
     await draw()
