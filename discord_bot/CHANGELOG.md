@@ -1,0 +1,43 @@
+# Historique des versions
+
+## 0.8.1
+
+- Correction : le modèle de script « Personnage à mots-clés » ne pouvait pas s'enregistrer (erreur de syntaxe). Un test vérifie désormais que chaque modèle est valide.
+- Tableau de bord : quatre cartes d'état sur une ligne, cartes de scripts sans soulignement.
+- Documentation réécrite : README court avec captures d'écran, guides détaillés dans `docs/`.
+
+## 0.8.0
+
+- Plus aucun réglage, valeur par défaut ni profil intégré propre à un personnage : nom par défaut « Bot », voix par défaut vide, profils génériques uniquement. Un personnage se décrit avec une personnalité et un script (exemple dans `examples/glados`).
+- Migration unique : un ancien profil intégré devient un profil personnel et reste actif pour les bots qui le portaient.
+
+## 0.7.1
+
+- Aide enrichie (modération, vocal, code, redémarrage) et message de redémarrage amélioré.
+
+## 0.7.0
+
+- Une réaction d'un membre à un message du bot compte comme un écho : elle lève le silence imposé par les messages ignorés.
+
+## 0.6.0
+
+- Espace de code : éditeur Monaco, scripts JavaScript exécutés dans un processus isolé, API `bot`, modèles de départ.
+
+## 0.5.0
+
+- Modération par IA : filtres locaux, jugement de l'IA, politique de sanction bornée, mode suggestions avec boutons, mode automatique, `/appel`, `/deban`, signalements, réexamen des bannissements, verdicts dans le ton du bot, page Modération.
+
+## 0.4.0
+
+- Interface web via ingress : tableau de bord, réglages rapides, réglages, personnalités, journal, aide.
+- Fournisseurs d'IA et de voix indépendants de Home Assistant (API compatible OpenAI, Anthropic).
+- Base SQLite, réglages persistants, profils de personnalité, fonctionnement hors Home Assistant (Docker).
+
+## 0.3.0
+
+- Discussion naturelle : moteur de présence, délais de lecture et de frappe, messages courts, réactions.
+- Nom et personnalité du bot paramétrables.
+
+## Versions antérieures
+
+Bot Discord pour Home Assistant avec conversation sur mention, analyse des images, vocal (transcription, synthèse) et prise en charge de plusieurs serveurs.

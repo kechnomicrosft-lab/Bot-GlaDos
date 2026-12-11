@@ -49,12 +49,12 @@ bot.on('message', async (message) => {
   if (Date.now() - derniere < PAUSE_MS) return
   await bot.store.set('derniere', Date.now())
 
-  const reponse = await bot.ai.ask(PERSONNAGE + '\nMessage de ' + message.author.name + ' : ' + message.content)
+  const reponse = await bot.ai.ask(PERSONNAGE + '\\nMessage de ' + message.author.name + ' : ' + message.content)
   await message.reply(reponse)
 })
 
 bot.command('salut', 'Salue le personnage', async (ctx) => {
-  await ctx.reply(await bot.ai.ask(PERSONNAGE + '\nSalue ' + ctx.user.name + '.'))
+  await ctx.reply(await bot.ai.ask(PERSONNAGE + '\\nSalue ' + ctx.user.name + '.'))
 })
 `,
   },]

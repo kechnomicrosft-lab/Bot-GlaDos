@@ -105,7 +105,7 @@ export const codePage = {
         state.scripts.length ? state.scripts.map((script) => {
           const [tone, label] = STATUS[script.status] ?? ['', script.status]
           return h('a', {
-            href: '#/code', class: 'card', style: 'display:block; padding:12px; color:inherit; ' + (script.name === current ? 'border-color:var(--accent)' : ''),
+            href: '#/code', class: 'card', style: 'display:block; padding:12px; color:inherit; text-decoration:none; ' + (script.name === current ? 'border-color:var(--accent)' : ''),
             onclick: (event) => { event.preventDefault(); open(script.name) },
           }, h('div', { class: 'row between' }, h('strong', {}, script.name), h('span', { class: 'pill ' + tone }, label)),
           script.error ? h('div', { class: 'small', style: 'color:var(--err); margin-top:4px' }, script.error) : null,

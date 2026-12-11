@@ -47,6 +47,16 @@ function fakeMessage(content, replies) {
 
 const status = (host, name) => host.list().find((script) => script.name === name)?.status
 
+test('chaque modèle de départ est un script valide qui démarre sans erreur', async (t) => {
+  const { TEMPLATES } = await import('../sandbox/templates.mjs')
+  const { host } = setup(t)
+  for (const template of TEMPLATES) {
+    const result = await host.write(template.id + '.mjs', template.content)
+    assert.equal(result.ok, true, template.id + ' : ' + result.error)
+  }
+  await until(() => TEMPLATES.every((template) => status(host, template.id + '.mjs') === 'running'))
+})
+
 test('un script reçoit les messages et répond', async (t) => {
   const { host } = setup(t)
   const result = await host.write('ping.mjs', "bot.on('message', async (m) => { if (m.content === '!ping') await m.reply('pong ' + m.author.name) })\n")
