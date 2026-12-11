@@ -1,5 +1,5 @@
 name: "Discord Bot Host"
-version: "0.2.13"
+version: "0.3.0"
 slug: discord_bot
 description: "Bot Discord avec conversation et voix GLaDOS via Home Assistant."
 arch:
@@ -15,8 +15,13 @@ map:
 options:
   discord_token: ""
   guild_id: ""
+  bot_name: "GLaDOS"
   ai_task_entity: ""
   assist_pipeline: ""
+  human_mode: false
+  presence_level: 3
+  human_delays: true
+  debug_presence: false
   natural_text_triggers: false
   analyze_server_messages: false
   text_channel_ids: ""
@@ -33,8 +38,13 @@ options:
 schema:
   discord_token: password
   guild_id: str?
+  bot_name: str
   ai_task_entity: str?
   assist_pipeline: str?
+  human_mode: bool
+  presence_level: int(1,5)
+  human_delays: bool
+  debug_presence: bool
   natural_text_triggers: bool
   analyze_server_messages: bool
   text_channel_ids: str?

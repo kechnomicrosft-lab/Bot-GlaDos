@@ -1,13 +1,20 @@
+import { buildHumanPrompt, defaultPersona, parseHumanDecision } from './human-prompt.mjs'
+
 const base = 'http://supervisor/core'
 const websocket = 'ws://supervisor/core/websocket'
 
 export function createAssist({
   ai_task_entity: aiTask, assist_pipeline: pipeline, personality,
+  bot_name: configuredName,
   allow_emoji_reactions: allowEmoji = true,
   tts_entity: ttsEntity = 'tts.piper', tts_language: language = 'fr',
   tts_voice: voice = 'fr_FR-glados-medium',
 }, token) {
-  const style = personality?.trim().slice(0, 1000) || 'Incarne GLaDOS. Réponds naturellement en français, avec un sarcasme mesuré.'
+  const botName = configuredName?.trim() || 'GLaDOS'
+  const persona = personality?.trim().slice(0, 1000) || defaultPersona(botName)
+  const style = personality?.trim().slice(0, 1000) || (/^glados$/iu.test(botName)
+    ? 'Incarne GLaDOS. Réponds naturellement en français, avec un sarcasme mesuré.'
+    : 'Incarne ' + botName + '. ' + persona)
   async function request(path, signal, body, responseType = 'json') {
     const response = await fetch(base + path, {
       method: body ? 'POST' : 'GET',
@@ -83,6 +90,15 @@ export function createAssist({
         // A response without a valid decision leaves the channel silent.
       }
       return null
+    },
+    async converse({ mode, hints, transcript, trigger, style: channelStyle, attachments = [] }, signal) {
+      const result = await request('/api/services/ai_task/generate_data?return_response', signal, {
+        entity_id: aiTask,
+        ...(attachments.length ? { attachments } : {}),
+        task_name: botName + ' Discord conversation',
+        instructions: buildHumanPrompt({ botName, persona, mode, hints, transcript, trigger, style: channelStyle, allowEmoji }),
+      })
+      return parseHumanDecision(result.service_response?.data, { allowEmoji })
     },
     async synthesize(message, signal) {
       const result = await request('/api/tts_get_url', signal, {

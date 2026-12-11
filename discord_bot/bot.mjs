@@ -4,6 +4,8 @@ import { createAssist } from './assist.mjs'
 import { createVoice } from './voice.mjs'
 import { withDiscordImages } from './images.mjs'
 import { createTextContext } from './text-context.mjs'
+import { createPresence } from './presence.mjs'
+import { createHumanChat } from './human-chat.mjs'
 
 const options = JSON.parse(await readFile('/data/options.json', 'utf8'))
 const token = options.discord_token?.trim()
@@ -13,10 +15,15 @@ if (!token) {
   process.exit(1)
 }
 
+const botName = options.bot_name?.trim() || 'GLaDOS'
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const chatCommand = botName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32) || 'chat'
 const assist = createAssist(options, process.env.SUPERVISOR_TOKEN)
 const voice = createVoice(assist)
+const humanMode = options.human_mode === true
 const analyzeServerMessages = options.analyze_server_messages === true
-const readMessageContent = analyzeServerMessages || options.natural_text_triggers
+const readMessageContent = humanMode || analyzeServerMessages || options.natural_text_triggers
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates,
@@ -34,13 +41,16 @@ const context = createTextContext({
 const textChannels = new Set((options.text_channel_ids ?? '').split(/[\s,]+/).filter(Boolean))
 const acceptsText = (channelId, parentId) => !textChannels.size || textChannels.has(channelId) || textChannels.has(parentId)
 
+const presence = createPresence({ level: options.presence_level ?? 3, names: [botName] })
+const humanChat = humanMode ? createHumanChat({ client, options, assist, presence, withImages: withDiscordImages, botName }) : null
+
 const commands = [
   { name: 'ping', description: 'Vérifie que le bot répond.' },
-  { name: 'glados', description: 'Parle à GLaDOS.', options: [
+  { name: chatCommand, description: 'Parle à ' + botName + '.', options: [
     { type: 3, name: 'message', description: 'Ton message', required: true, max_length: 1600 },
   ] },
   { name: 'voc', description: 'Gère la discussion vocale.', options: [
-    { type: 1, name: 'rejoindre', description: 'Invite GLaDOS dans ton salon et active la transcription de ta voix.' },
+    { type: 1, name: 'rejoindre', description: 'Invite ' + botName + ' dans ton salon et active la transcription de ta voix.' },
     { type: 1, name: 'quitter', description: 'Termine ta session vocale.' },
   ] },
 ]
@@ -61,6 +71,12 @@ client.once(Events.ClientReady, async (readyClient) => {
 
 client.on(Events.VoiceStateUpdate, (before, after) => voice.updateState(before, after, client.user.id))
 client.on(Events.MessageCreate, (message) => {
+  if (humanChat) {
+    if (!message.guildId || message.webhookId || !assist.available || !acceptsText(message.channelId, message.channel?.parentId)) return
+    if (!message.author.bot && tryVoiceJoin(message)) return
+    humanChat.handle(message)
+    return
+  }
   if (!message.guildId || message.author.bot || message.webhookId || !assist.available || !acceptsText(message.channelId, message.channel?.parentId)) return
   if (!analyzeServerMessages) {
     void processMessage(message).catch(() => console.error('Traitement du message Discord impossible.'))
@@ -100,9 +116,25 @@ async function requestVoiceJoin(guild, userId, notify, edit) {
   await edit('Je suis dans le vocal. Seule ta voix est transcrite par le fournisseur STT configuré dans Home Assistant. Utilise /voc quitter pour arrêter.')
 }
 
+function tryVoiceJoin(message) {
+  const mention = new RegExp('<@!?' + client.user.id + '>')
+  const mentioned = mention.test(message.content)
+  const stripName = new RegExp('^' + escapeRegExp(botName) + '[\\s,!:]+|[\\s,]+' + escapeRegExp(botName) + '[.!?…]*$', 'giu')
+  const request = message.content.replace(mention, '').trim().replace(stripName, '').trim()
+  const addressed = mentioned || request !== message.content.replace(mention, '').trim()
+  if (!addressed || !voiceJoinPhrase.test(request) || (message.reference && !mentioned) ||
+      message.mentions.users.some((user) => user.id !== client.user.id)) return false
+  let status
+  void requestVoiceJoin(message.guild, message.author.id,
+    async (content) => { status = await message.reply(content) },
+    (content) => status.edit(content),
+  ).catch(() => console.error('Demande vocale Discord impossible.'))
+  return true
+}
+
 async function processMessage(message) {
   const mention = new RegExp('<@!?' + client.user.id + '>')
-  const name = /(?<![\p{L}\p{N}_])glados(?![\p{L}\p{N}_])/iu
+  const name = new RegExp('(?<![\\p{L}\\p{N}_])' + escapeRegExp(botName) + '(?![\\p{L}\\p{N}_])', 'iu')
   const addressedByName = readMessageContent && name.test(message.content)
   const mentioned = mention.test(message.content)
   const timestamp = message.createdTimestamp
@@ -123,7 +155,7 @@ async function processMessage(message) {
     if (!direct && !analyzeServerMessages) return
   }
   const voiceRequest = message.content.replace(mention, '').trim()
-    .replace(/^glados[\s,!:]+|[\s,]+glados[.!?…]*$/giu, '').trim()
+    .replace(new RegExp('^' + escapeRegExp(botName) + '[\\s,!:]+|[\\s,]+' + escapeRegExp(botName) + '[.!?…]*$', 'giu'), '').trim()
   if (readMessageContent && voiceJoinPhrase.test(voiceRequest) &&
       (!message.reference || mentioned || referenced?.author.id === client.user.id) &&
       !message.mentions.users.some((user) => user.id !== client.user.id)) {
@@ -211,7 +243,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       return
     }
 
-    if (interaction.commandName === 'glados') {
+    if (interaction.commandName === chatCommand) {
       if (!acceptsText(interaction.channelId, interaction.channel?.parentId)) {
         await interaction.reply({ content: 'Ce salon est hors du périmètre de discussion.', ephemeral: true })
         return
@@ -255,6 +287,7 @@ client.on(Events.Error, () => console.error('Erreur de connexion Discord.'))
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.once(signal, () => {
+    humanChat?.stop()
     voice.leaveAll()
     client.destroy()
   })

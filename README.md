@@ -15,6 +15,32 @@ Les réglages et le jeton Discord sont saisis dans Home Assistant. Le bot utilis
 ## Versions
 
 Une modification de `discord_bot/` sur `main` lance les contrôles JavaScript et la construction de l’image multiarchitecture sur GitHub Actions. Augmente `version` dans `discord_bot/config.yaml` pour chaque mise à jour distribuée. Le Supervisor utilise le Dockerfile du dépôt pour construire le conteneur. Le package GHCR est publié en parallèle.
+## Mode discussion naturelle (recommandé)
+
+Active `human_mode` pour que le bot se comporte comme un membre du serveur et non comme un chatbot. Il requiert **Message Content Intent** dans le portail développeur Discord. Le nom du bot (`bot_name`) et sa personnalité (`personality`) sont libres : GLaDOS n’est qu’un réglage par défaut.
+
+**Comment il décide de parler.** Chaque message passe par un moteur de présence local, avant tout appel à l’IA :
+
+| Situation | Comportement |
+| --- | --- |
+| Mention, réponse à un message du bot, nom en début ou fin de phrase | Réponse toujours, après un court délai de lecture |
+| Suite d’un échange avec la même personne | Probabilité élevée qui décroît avec le temps et le nombre de tours. Un « merci » ou « lol » clôt l’échange |
+| Question ouverte restée sans réponse | Probabilité plus élevée d’intervenir |
+| Deux personnes qui discutent entre elles, message adressé à un tiers, salon très actif | Le bot reste en retrait |
+| Le bot a déjà beaucoup parlé, ou ses derniers messages sont restés sans écho | Il se calme. Après trois messages ignorés, il se tait jusqu’à ce qu’on le sollicite |
+
+Quand le moteur autorise une intervention spontanée, l’IA reste libre de choisir le silence, une réaction emoji ou une réponse en un à trois messages courts. L’IA ne reçoit que la discussion récente du salon (mémoire vive, rien n’est stocké).
+
+**Comment il écrit.** Il attend que la discussion se pose avant de répondre, affiche l’indicateur de saisie selon la longueur du message, adopte la longueur et le registre du salon, et abandonne sa réponse si quelqu’un d’autre y a répondu entre temps.
+
+| Réglage | Effet |
+| --- | --- |
+| `presence_level` | De 1 (très discret) à 5 (bavard). 3 donne en moyenne une intervention spontanée pour une quinzaine de messages. Il répond toujours quand on lui parle |
+| `human_delays` | Désactive les délais de lecture et de frappe |
+| `debug_presence` | Journalise pourquoi le bot parle ou se tait (aucun contenu de message) |
+
+Les messages du salon sont envoyés au fournisseur IA seulement quand le bot décide de parler. Informe les membres avant d’activer ce mode.
+
 ## Parler sans commande
 
 Active **Message Content Intent** dans le portail développeur Discord, section **Bot**, puis active `natural_text_triggers` dans les réglages de Discord Bot Host et redémarre le bot. Écris « Tu en penses quoi, GLaDOS ? » ou réponds directement à un message du bot. Les conversations entre humains restent silencieuses. Les mentions directes et les commandes restent disponibles. Tous les membres ayant accès au salon peuvent solliciter le bot.

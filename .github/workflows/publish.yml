@@ -32,7 +32,10 @@ jobs:
           node --check bot.mjs
           node --check assist.mjs
           node --check voice.mjs
-          node --input-type=module -e "import './voice.mjs'; import './assist.mjs'"
+          node --check presence.mjs
+          node --check human-chat.mjs
+          node --input-type=module -e "import './voice.mjs'; import './assist.mjs'; import './human-chat.mjs'"
+          npm test
       - name: Read image and version from Home Assistant metadata
         id: app
         run: |

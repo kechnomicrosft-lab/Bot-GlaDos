@@ -1,0 +1,67 @@
+configuration:
+  discord_token:
+    name: Jeton du bot Discord
+    description: Jeton du bot, à copier depuis le portail développeur Discord.
+  guild_id:
+    name: Identifiant du serveur Discord
+    description: Facultatif. Identifiant du serveur principal.
+  bot_name:
+    name: Nom du bot
+    description: Nom sous lequel le bot se présente et répond. Sert aussi de nom à la commande de discussion.
+  personality:
+    name: Personnalité
+    description: Décris le caractère du bot en quelques phrases. Vide, le bot utilise une personnalité par défaut (GLaDOS si le nom est GLaDOS).
+  ai_task_entity:
+    name: Entité AI Task
+    description: Entité de génération de texte, par exemple ai_task.google_ai_task.
+  assist_pipeline:
+    name: Pipeline Assist (écoute vocale)
+    description: Identifiant d’un pipeline Assist avec un moteur de transcription. Requis pour le vocal.
+  human_mode:
+    name: Mode discussion naturelle
+    description: Le bot participe comme un membre du serveur. Il répond quand on lui parle, suit une conversation, et ne s’invite qu’à bon escient. Requiert l’intent Message Content dans le portail Discord.
+  presence_level:
+    name: Niveau de présence (1 à 5)
+    description: 1 très discret, 3 équilibré, 5 bavard. Règle la fréquence des interventions spontanées. Il répond toujours quand on lui parle.
+  human_delays:
+    name: Délais naturels
+    description: Simule la lecture et la frappe avant de répondre. Désactive pour obtenir des réponses immédiates.
+  debug_presence:
+    name: Journaliser les décisions de présence
+    description: Écrit dans le journal pourquoi le bot parle ou se tait, sans contenu de message.
+  natural_text_triggers:
+    name: Répondre au suivi d’une conversation
+    description: Ancien mode. Préfère le mode discussion naturelle.
+  analyze_server_messages:
+    name: Analyse continue du serveur
+    description: Ancien mode. Préfère le mode discussion naturelle.
+  text_channel_ids:
+    name: Salons autorisés
+    description: Identifiants de salons ou catégories, séparés par des virgules. Vide, tous les salons visibles.
+  show_typing:
+    name: Afficher l’indicateur de saisie
+    description: Montre que le bot écrit pendant qu’il prépare sa réponse.
+  allow_emoji_reactions:
+    name: Autoriser les réactions emoji
+    description: Le bot peut réagir avec un emoji plutôt que répondre.
+  analyze_images:
+    name: Analyser les images
+    description: Transmet les images compatibles au fournisseur IA.
+  context_minutes:
+    name: Durée du contexte (minutes)
+    description: Durée pendant laquelle les échanges récents sont gardés (anciens modes).
+  context_entries:
+    name: Taille du contexte
+    description: Nombre maximal de tours de parole gardés (anciens modes).
+  tts_entity:
+    name: Moteur de synthèse vocale
+    description: Entité TTS utilisée en vocal, par exemple tts.piper.
+  tts_language:
+    name: Langue de la voix
+    description: Code de langue, par exemple fr.
+  tts_voice:
+    name: Voix
+    description: Voix du moteur, par exemple fr_FR-glados-medium. Vide, la voix par défaut du moteur.
+  conversation_timezone:
+    name: Fuseau horaire
+    description: Fuseau IANA utilisé pour interpréter les heures, par exemple Europe/Paris.
