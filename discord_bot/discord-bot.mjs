@@ -134,6 +134,7 @@ export function createDiscordBot({ settings, assist, db }) {
     client.once(Events.ClientReady, async (readyClient) => {
       state.state = 'online'
       state.tag = readyClient.user.tag
+      state.applicationId = readyClient.user.id
       state.startedAt = Date.now()
       log('discord', 'info', 'Connecté à Discord en tant que ' + readyClient.user.tag + '.')
       try {

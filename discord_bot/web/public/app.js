@@ -1,0 +1,59 @@
+import { api } from './api.js'
+import { h, mount, toast } from './dom.js'
+import { dashboardPage } from './pages/dashboard.js'
+import { helpPage } from './pages/help.js'
+import { logsPage } from './pages/logs.js'
+import { personalitiesPage } from './pages/personalities.js'
+import { quickPage, settingsPage } from './pages/settings.js'
+
+const pages = [dashboardPage, quickPage, settingsPage, personalitiesPage, logsPage, helpPage]
+const root = document.querySelector('#app')
+let cleanup = null
+
+function loginScreen() {
+  const input = h('input', { type: 'password', placeholder: 'Jeton d’accès', autocomplete: 'current-password' })
+  const submit = async () => {
+    const response = await fetch('login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: input.value }) })
+    if (response.ok) location.reload()
+    else toast((await response.json().catch(() => ({}))).error ?? 'Échec de la connexion.', true)
+  }
+  input.addEventListener('keydown', (event) => { if (event.key === 'Enter') submit() })
+  mount(root, h('div', { class: 'card login stack' },
+    h('h1', {}, 'Discord Bot Host'),
+    h('p', { class: 'muted' }, 'Saisis le jeton d’accès affiché dans les journaux du conteneur au premier démarrage.'),
+    input, h('button', { class: 'primary', onclick: submit }, 'Se connecter')))
+}
+
+function shell() {
+  const content = h('main', { class: 'main' })
+  const nav = h('nav', { class: 'nav' },
+    h('div', { class: 'brand' }, h('div', { class: 'logo' }, '🤖'), h('span', {}, 'Bot Host')),
+    pages.map((page) => h('a', { href: '#/' + page.id, 'data-page': page.id }, h('span', {}, page.icon), page.label)))
+  mount(root, h('div', { class: 'shell' }, nav, content))
+  return { content, nav }
+}
+
+async function route(view) {
+  const [id, ...params] = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('/')
+  const page = pages.find((entry) => entry.id === id) ?? dashboardPage
+  for (const link of view.nav.querySelectorAll('a')) link.classList.toggle('active', link.dataset.page === page.id)
+  cleanup?.()
+  cleanup = null
+  try {
+    cleanup = await page.render(view.content, params)
+  } catch (error) {
+    if (error.status === 401) return loginScreen()
+    mount(view.content, h('div', { class: 'alert error' }, 'Impossible de charger cette page : ' + error.message))
+  }
+}
+
+async function start() {
+  const auth = await fetch('api/auth').then((response) => response.json()).catch(() => null)
+  if (auth && !auth.authenticated) return loginScreen()
+  await api('status').catch((error) => { if (error.status === 401) throw error })
+  const view = shell()
+  window.addEventListener('hashchange', () => route(view))
+  await route(view)
+}
+
+start().catch(() => loginScreen())

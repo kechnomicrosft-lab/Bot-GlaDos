@@ -15,6 +15,35 @@ Les réglages et le jeton Discord sont saisis dans Home Assistant. Le bot utilis
 ## Versions
 
 Une modification de `discord_bot/` sur `main` lance les contrôles JavaScript et la construction de l’image multiarchitecture sur GitHub Actions. Augmente `version` dans `discord_bot/config.yaml` pour chaque mise à jour distribuée. Le Supervisor utilise le Dockerfile du dépôt pour construire le conteneur. Le package GHCR est publié en parallèle.
+## Interface web (depuis la 0.4.0)
+
+L’app ajoute un panneau **Bot Host** dans la barre latérale de Home Assistant (ingress, réservé aux administrateurs). Toute la configuration s’y fait :
+
+| Page | Contenu |
+| --- | --- |
+| Tableau de bord | État du bot, serveurs, alertes de configuration, test de l’IA, activité récente |
+| Réglages rapides | Les interrupteurs les plus utiles, appliqués immédiatement : discussion naturelle, niveau de présence, vocal, fournisseur d’IA, personnalité |
+| Réglages | Toutes les options, avec sélecteurs de salons et de rôles |
+| Personnalités | Profils intégrés (GLaDOS, ami, pro, joueur, mentor) et profils personnels |
+| Journal | Événements du bot, sans contenu de message |
+| Aide | Création du bot, intents, liens d’invitation |
+
+Les réglages modifiés dans l’interface sont enregistrés dans une base SQLite (`/data/bot.db`) et conservés lors des mises à jour. Ils remplacent les valeurs de l’onglet Configuration de Home Assistant, qui restent utilisées comme valeurs de départ.
+
+### Fournisseurs d’IA et de voix
+
+L’app n’exige plus Home Assistant pour l’IA :
+
+| Fonction | Fournisseurs |
+| --- | --- |
+| Réponses | Home Assistant (AI Task), API compatible OpenAI (OpenAI, Gemini, Ollama, OpenRouter, Groq…), Anthropic |
+| Écoute (transcription) | Pipeline Assist de Home Assistant, API compatible OpenAI (Whisper) |
+| Parole | Piper ou tout moteur TTS de Home Assistant, API compatible OpenAI |
+
+### Hors Home Assistant (Docker)
+
+L’image peut tourner seule : `docker run -d -p 8099:8099 -v bot-data:/data -e DISCORD_TOKEN=... ghcr.io/kechnomicrosft-lab/bot-glados:<version>`. L’interface est alors protégée par un jeton affiché dans les journaux au premier démarrage (ou imposé via `WEB_TOKEN`). Place-la derrière un proxy HTTPS si tu l’exposes hors de ton réseau. Les réglages peuvent aussi venir de variables `BOT_<NOM_EN_MAJUSCULES>`, par exemple `BOT_AI_PROVIDER=openai` et `BOT_OPENAI_API_KEY=...`.
+
 ## Mode discussion naturelle (recommandé)
 
 Active `human_mode` pour que le bot se comporte comme un membre du serveur et non comme un chatbot. Il requiert **Message Content Intent** dans le portail développeur Discord. Le nom du bot (`bot_name`) et sa personnalité (`personality`) sont libres : GLaDOS n’est qu’un réglage par défaut.

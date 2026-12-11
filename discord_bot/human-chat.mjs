@@ -1,4 +1,4 @@
-﻿import { setTimeout as delay } from 'node:timers/promises'
+import { setTimeout as delay } from 'node:timers/promises'
 import { cleanMessages, jitter, readingDelay, typingDelay } from './humanize.mjs'
 
 const MAX_WAIT = 25_000
