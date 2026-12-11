@@ -2,7 +2,7 @@ export const HUMAN_EMOJIS = ['😂', '🙄', '😏', '👀', '🤨', '👍', '�
 
 const situations = {
   direct: 'On s’adresse à toi. Réponds, sauf si une simple réaction suffit mieux. Ne reste pas silencieux.',
-  followup: 'Tu discutais avec cette personne. Si son message prolonge l’échange, réponds. S’il le clôt (merci, ok, lol), une réaction ou le silence suffit. Après une longue pause, ne fais pas comme si la discussion continuait.',
+  followup: 'Tu es en pleine discussion avec cette personne et elle te répond directement. Par défaut, réponds : poursuis la conversation naturellement, comme un humain qui a la parole. Ne te tais que si son message est une simple clôture (merci, ok, lol : une réaction suffit alors) ou s’il s’adresse manifestement à quelqu’un d’autre.',
   ambient: 'Personne ne t’a sollicité. Par défaut, ignore. Ne parle que si tu as quelque chose de naturel à ajouter, comme le ferait un membre du salon : une réponse utile à une question restée sans réponse, une blague, une réaction sincère. N’interviens pas dans un échange entre deux personnes.',
 }
 

@@ -2,6 +2,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { cleanMessages, jitter, readingDelay, typingDelay } from './humanize.mjs'
 
 const MAX_WAIT = 25_000
+const transient = /^(?:Http5\d\d|TimeoutError|AbortError)$/
 const imageError = /^(InvalidDiscordImage(?:Url)?|UnsupportedDiscordImage|DiscordImageTooLarge)$/
 
 export function createHumanChat({
@@ -106,11 +107,16 @@ export function createHumanChat({
         memories: memory?.factsFor(message.guildId, trigger.authorId) ?? [],
       }
       const ask = (attachments) => assist.converse({ ...payload, attachments })
-      const result = await withImages(options.analyze_images === false ? new Map() : message.attachments, ask)
+      const attempt = () => withImages(options.analyze_images === false ? new Map() : message.attachments, ask)
         .catch((error) => {
           if (imageError.test(error?.message)) return ask([])
           throw error
         })
+      const result = await attempt().catch(async (error) => {
+        if (mode === 'ambient' || !transient.test(error?.code ?? error?.name ?? '')) throw error
+        await wait(1500)
+        return attempt()
+      })
       if (!result || interrupted()) return
 
       const elapsed = Date.now() - startedAt

@@ -141,8 +141,9 @@ test('un salon où le bot parle déjà beaucoup le freine', () => {
   const h = harness({ level: 3 })
   for (let i = 0; i < 6; i++) {
     h.say('anna', 'message ' + i, { after: 30000 })
+    h.presence.evaluate('c')
     h.bot('réponse ' + i, 'anna')
-    h.advance(60_000)
+    h.advance(400_000)
   }
   h.say('ben', 'une idée ?', { after: 60000 })
   const crowded = h.probability()
@@ -171,7 +172,8 @@ test('simulation : le bot reste discret mais présent, et le niveau règle la pr
       humans += 1
       h.advance(6000)
       const decision = h.presence.evaluate('c')
-      if (decision.speak) {
+      // Dans ce salon personne ne s’adresse au bot : seules ses interventions spontanées comptent.
+      if (decision.speak && decision.mode === 'ambient') {
         h.bot('réponse', author)
         bot += 1
       }
@@ -182,4 +184,67 @@ test('simulation : le bot reste discret mais présent, et le niveau règle la pr
   assert.ok(ratios[0] < ratios[1] && ratios[1] < ratios[2], 'monotone : ' + ratios.join(' < '))
   assert.ok(ratios[1] > 0.01 && ratios[1] < 0.15, 'niveau 3 entre 1 % et 15 % : ' + ratios[1])
   assert.ok(ratios[2] < 0.35, 'niveau 5 sous 35 % : ' + ratios[2])
+})
+
+function replyRate({ level = 3, delay, text = 'et du coup tu ferais quoi à ma place', turns = 1, between = 0, trials = 300 }) {
+  let spoke = 0
+  let total = 0
+  for (let seed = 1; seed <= trials; seed++) {
+    const h = harness({ level, seed })
+    h.say('anna', 'glados tu peux m’aider', { mentionsSelf: true })
+    h.presence.evaluate('c')
+    for (let turn = 0; turn < turns; turn++) {
+      h.bot('réponse', 'anna')
+      for (let i = 0; i < between; i++) h.say('ben', 'moi je pense que', { after: 2000 })
+      h.say('anna', text, { after: delay * 1000 })
+      const decision = h.presence.evaluate('c')
+      total++
+      if (decision.speak) spoke++
+      else break
+    }
+  }
+  return spoke / total
+}
+
+test('continuité : quand on répond au bot, il répond (fiable, sans effet du niveau de présence)', () => {
+  for (const delay of [5, 20, 60, 90]) assert.ok(replyRate({ delay }) >= 0.99, 'réponse à ' + delay + ' s')
+  assert.ok(replyRate({ delay: 20, level: 1 }) >= 0.99, 'même au niveau 1 (très discret)')
+  assert.ok(replyRate({ delay: 180 }) >= 0.7, 'encore à 3 minutes')
+  assert.ok(replyRate({ delay: 280 }) >= 0.5, 'toujours possible juste avant la fin de la fenêtre')
+})
+
+test('continuité : une longue conversation à deux ne s’éteint pas toute seule', () => {
+  const rate = replyRate({ delay: 25, turns: 12, trials: 100 })
+  assert.ok(rate >= 0.9, 'taux de réponse sur 12 tours : ' + rate)
+})
+
+test('continuité : une question appelle toujours une réponse, une clôture rarement', () => {
+  assert.ok(replyRate({ delay: 200, text: 'et pourquoi pas demain ?' }) >= 0.95)
+  const closer = replyRate({ delay: 20, text: 'mdr ok' })
+  assert.ok(closer > 0.1 && closer < 0.5, 'clôture : ' + closer)
+})
+
+test('continuité : plusieurs personnes peuvent converser avec le bot à tour de rôle', () => {
+  const h = harness({ level: 3, seed: 5 })
+  h.say('anna', 'glados salut', { mentionsSelf: true })
+  h.presence.evaluate('c')
+  h.bot('salut Anna', 'anna')
+  h.say('ben', 'glados moi aussi je veux discuter', { mentionsSelf: true })
+  h.presence.evaluate('c')
+  h.bot('salut Ben', 'ben')
+  for (const who of ['anna', 'ben']) {
+    const event = h.say(who, 'et toi alors, ça va ?', { after: 15000 })
+    assert.equal(event.trigger, 'followup', who + ' est un interlocuteur du bot')
+    assert.equal(h.presence.evaluate('c').speak, true)
+    h.bot('réponse', who)
+  }
+})
+
+test('continuité : un message adressé à quelqu’un d’autre ne relance pas le bot, et d’autres personnes qui parlent entre-temps le réduisent', () => {
+  const h = harness({ level: 3, seed: 5 })
+  h.say('anna', 'glados salut', { mentionsSelf: true })
+  h.presence.evaluate('c')
+  h.bot('salut', 'anna')
+  assert.equal(h.say('anna', 'ben tu viens ce soir ?', { after: 10000, mentionsOthers: 1 }).trigger, 'ambient')
+  assert.ok(replyRate({ delay: 20, between: 3, trials: 200 }) < replyRate({ delay: 20, between: 0, trials: 200 }))
 })

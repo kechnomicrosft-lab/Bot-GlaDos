@@ -11,7 +11,7 @@ Chaque message passe par un moteur de présence local, **avant** tout appel à l
 | Situation | Comportement |
 | --- | --- |
 | Mention, réponse à un message du bot, nom en début ou fin de phrase | Il répond toujours, après un court délai de lecture |
-| Suite d'un échange avec la même personne | Probabilité élevée qui décroît avec le temps et le nombre de tours. Un « merci » ou un « lol » clôt l'échange |
+| Quelqu'un lui répond dans les 5 minutes qui suivent son intervention | La conversation continue : il répond presque toujours, quel que soit le niveau de présence. Plusieurs personnes peuvent converser avec lui à tour de rôle. Seuls un « merci » ou un « lol » (qui clôturent l'échange), un message adressé à quelqu'un d'autre ou une très longue conversation le font taire |
 | Question ouverte restée sans réponse | Il a plus de chances d'intervenir |
 | Deux personnes qui discutent entre elles, message adressé à un tiers, salon très actif | Il reste en retrait |
 | Il a déjà beaucoup parlé, ou ses derniers messages sont restés sans écho | Il se calme. Après trois messages ignorés, il se tait jusqu'à ce qu'on le sollicite. Une réaction d'un membre à son message compte comme un écho |
@@ -26,7 +26,7 @@ Il attend que la discussion se pose, simule la lecture et la frappe, adopte la l
 
 | Réglage | Effet |
 | --- | --- |
-| Niveau de présence | De 1 (très discret) à 5 (bavard). Le niveau 3 donne en moyenne une intervention spontanée pour une quinzaine de messages. Le bot répond toujours quand on lui parle |
+| Niveau de présence | De 1 (très discret) à 5 (bavard). Le niveau 3 donne en moyenne une intervention spontanée pour une vingtaine de messages. Il ne règle que les interventions spontanées : une personne qui lui répond n'est jamais ignorée à cause de ce niveau. Le bot répond toujours quand on lui parle |
 | Délais naturels | Désactive pour des réponses immédiates |
 | Réactions emoji | Autorise le bot à réagir plutôt que répondre |
 | Journaliser les décisions de présence | Écrit dans le journal pourquoi il parle ou se tait, sans contenu de message |

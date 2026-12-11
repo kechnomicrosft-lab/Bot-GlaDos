@@ -42,7 +42,9 @@ function setup({ decisions = [], options = {} } = {}) {
   const assist = {
     converse: async (payload) => {
       calls.push(payload)
-      return decisions.shift() ?? null
+      const next = decisions.shift() ?? null
+      if (next instanceof Error) throw next
+      return next
     },
   }
   const presence = createPresence({ level: 3, names: ['Marcel'] })
@@ -109,4 +111,21 @@ test('le rattrapage de messages en rafale ne produit qu’un seul appel à l’I
   await until(() => sent.length === 1)
   assert.equal(calls.length, 1)
   chat.stop()
+})
+
+test('une erreur temporaire du fournisseur d’IA est retentée une fois, pas une erreur définitive', async () => {
+  const transient = Object.assign(new Error('x'), { code: 'Http500' })
+  const first = setup({ decisions: [transient, { action: 'reply', messages: ['ok, me revoilà'] }] })
+  first.chat.handle(first.makeMessage({ content: '<@bot> tu es là ?', mention: true }))
+  await until(() => first.sent.length === 1)
+  assert.deepEqual(first.sent, ['ok, me revoilà'])
+  assert.equal(first.calls.length, 2)
+  first.chat.stop()
+
+  const definitive = setup({ decisions: [Object.assign(new Error('x'), { code: 'Http401' }), { action: 'reply', messages: ['ne doit pas arriver'] }] })
+  definitive.chat.handle(definitive.makeMessage({ content: '<@bot> tu es là ?', mention: true }))
+  await until(() => definitive.sent.length === 1)
+  assert.match(definitive.sent[0], /Petit souci technique/)
+  assert.equal(definitive.calls.length, 1)
+  definitive.chat.stop()
 })

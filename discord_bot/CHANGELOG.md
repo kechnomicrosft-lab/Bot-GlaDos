@@ -1,5 +1,11 @@
 # Historique des versions
 
+## 0.10.1
+
+- **Continuité de la discussion** : quand quelqu'un répond au bot dans les 5 minutes, il répond presque toujours (auparavant la réponse était tirée au sort et pouvait rester muette). Le niveau de présence ne concerne plus que les interventions spontanées, plusieurs personnes peuvent converser avec lui à tour de rôle, et seuls une clôture (merci, ok, lol), un message adressé à quelqu'un d'autre ou une conversation très longue le font taire.
+- Une erreur temporaire du fournisseur d'IA (erreur 5xx, délai dépassé) est retentée une fois avant d'abandonner.
+- Consigne renforcée : en pleine discussion, l'IA répond par défaut.
+
 ## 0.10.0
 
 - **Tribunal** : quand quelqu'un propose ou demande le ban d'un membre, même sans mentionner le bot, il ouvre un salon temporaire et privé (accusateur, accusé, administrateurs et rôles admin choisis dans les réglages), entend les deux côtés et rend un verdict. La sanction passe par les garde-fous de la modération.

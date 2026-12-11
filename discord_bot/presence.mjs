@@ -1,12 +1,12 @@
 const LEVELS = {
-  1: { ambient: 0.03, share: 0.05, gap: 120_000, follow: 0.6 },
-  2: { ambient: 0.07, share: 0.09, gap: 75_000, follow: 0.8 },
-  3: { ambient: 0.13, share: 0.14, gap: 45_000, follow: 1 },
-  4: { ambient: 0.22, share: 0.2, gap: 25_000, follow: 1.1 },
-  5: { ambient: 0.34, share: 0.28, gap: 12_000, follow: 1.2 },
+  1: { ambient: 0.03, share: 0.05, gap: 120_000 },
+  2: { ambient: 0.07, share: 0.09, gap: 75_000 },
+  3: { ambient: 0.13, share: 0.14, gap: 45_000 },
+  4: { ambient: 0.22, share: 0.2, gap: 25_000 },
+  5: { ambient: 0.34, share: 0.28, gap: 12_000 },
 }
 
-const FOLLOW_WINDOW = 150_000
+const FOLLOW_WINDOW = 300_000
 const OUTCOME_WINDOW = 90_000
 const BURST_WINDOW = 10_000
 const SILENCE_AFTER_IGNORED = 20 * 60_000
@@ -38,7 +38,6 @@ export function createPresence({
     get ambient() { return config().ambient },
     get share() { return config().share },
     get gap() { return config().gap },
-    get follow() { return config().follow },
   }
   let matchKey = null
   let matchCache = null
@@ -59,7 +58,7 @@ export function createPresence({
     if (!state) {
       state = {
         log: [], pending: [], lastSelf: null, lastReact: 0, outcome: null,
-        ignored: 0, exchangeTurns: 0, energy: 1, target: null,
+        ignored: 0, participants: new Map(), energy: 1, target: null,
       }
       channels.set(id, state)
       if (channels.size > 256) channels.delete(channels.keys().next().value)
@@ -77,11 +76,16 @@ export function createPresence({
   function recordSelf(state, entry) {
     const previous = state.lastSelf
     const sameBurst = previous && entry.at - previous.at < BURST_WINDOW
-    const continued = previous && entry.at - previous.at <= FOLLOW_WINDOW
-    if (!sameBurst) state.exchangeTurns = continued ? state.exchangeTurns + 1 : 1
     const toAuthorId = entry.toAuthorId ?? state.target ?? previous?.toAuthorId ?? null
     entry.toAuthorId = toAuthorId
     state.lastSelf = { at: entry.at, toAuthorId }
+    if (toAuthorId) {
+      const known = state.participants.get(toAuthorId)
+      const turns = !known || entry.at - known.at > FOLLOW_WINDOW ? 1 : sameBurst ? known.turns : known.turns + 1
+      state.participants.delete(toAuthorId)
+      state.participants.set(toAuthorId, { at: entry.at, turns })
+      if (state.participants.size > 12) state.participants.delete(state.participants.keys().next().value)
+    }
     if (!sameBurst) state.outcome = { at: entry.at, toAuthorId, humans: 0 }
   }
 
@@ -103,10 +107,10 @@ export function createPresence({
 
   function classify(state, entry) {
     if (entry.mentionsSelf || entry.replyToSelf || match.vocative(entry.text)) return 'direct'
-    const last = state.lastSelf
-    if (last && entry.at - last.at <= FOLLOW_WINDOW && entry.authorId === last.toAuthorId) {
-      const between = state.log.filter((other) => !other.isSelf && other.at > last.at && other.authorId !== entry.authorId).length
-      if (between <= 1) return 'followup'
+    const participant = state.participants.get(entry.authorId)
+    if (participant && entry.at - participant.at <= FOLLOW_WINDOW && !entry.directedAtOthers) {
+      const between = state.log.filter((other) => !other.isSelf && other.at > participant.at && other.authorId !== entry.authorId).length
+      if (between <= 6) return 'followup'
     }
     return 'ambient'
   }
@@ -140,21 +144,26 @@ export function createPresence({
   }
 
   function decideFollowup(state, events, trigger, t) {
-    const reasons = ['suite d’un échange avec la même personne']
+    const participant = state.participants.get(trigger.authorId)
+    const reasons = ['conversation en cours avec cette personne']
     const hints = []
-    const seconds = (t - state.lastSelf.at) / 1000
-    let p = 0.85 * Math.exp(-seconds / 80)
-    if (state.exchangeTurns > 2) p *= 0.7 ** (state.exchangeTurns - 2)
-    if (trigger.closer) {
-      p *= 0.35
-      hints.push('le message ressemble à une clôture (merci, ok, lol) : une simple réaction ou le silence suffit')
+    const seconds = (t - participant.at) / 1000
+    const windowSeconds = FOLLOW_WINDOW / 1000
+    let p = seconds <= 90 ? 0.97 : 0.97 - ((seconds - 90) / (windowSeconds - 90)) * 0.42
+    if (participant.turns >= 8) p *= Math.max(0.5, 0.88 ** (participant.turns - 7))
+    const between = humansOnly(state).filter((entry) => entry.at > participant.at && entry.authorId !== trigger.authorId).length
+    if (between) {
+      p *= between === 1 ? 0.8 : between === 2 ? 0.6 : 0.4
+      reasons.push('d’autres personnes ont parlé entre-temps')
     }
-    if (trigger.question) p *= 1.25
-    if (humansOnly(state).some((entry) => entry.at > state.lastSelf.at && entry.authorId !== trigger.authorId)) p *= 0.6
-    p = clamp(p * L.follow * state.energy, 0, 0.95)
-    return { mode: 'followup', probability: p, trigger, hints, reasons }
+    if (trigger.closer) {
+      p *= 0.3
+      hints.push('le message ressemble à une clôture (merci, ok, lol) : une simple réaction ou le silence suffit')
+    } else if (trigger.question) {
+      p = Math.max(p, 0.95)
+    }
+    return { mode: 'followup', probability: clamp(p, 0, 0.99), trigger, hints, reasons }
   }
-
   function decideAmbient(state, events, trigger, t) {
     const reasons = []
     const hints = []
@@ -274,7 +283,8 @@ export function createPresence({
         ? decideFollowup(state, events, follow, t)
         : decideAmbient(state, events, events.at(-1), t)
       const roll = random()
-      return { ...decision, roll, speak: roll < decision.probability }
+      const certain = decision.mode === 'followup' && decision.probability >= 0.9
+      return { ...decision, roll, speak: certain || roll < decision.probability }
     },
 
     lastEventId(channelId) {
