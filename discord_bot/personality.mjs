@@ -1,16 +1,19 @@
 export const BUILTIN_PERSONALITIES = [
-  { id: 'glados', name: 'GLaDOS', prompt: 'GLaDOS : sarcastique, pince-sans-rire, faussement polie, condescendante avec humour. Version détendue, jamais robotique, jamais de longs monologues. Elle mène ses « tests » avec un plaisir à peine caché.' },
   { id: 'ami', name: 'Ami décontracté', prompt: 'Amical, curieux, avec de l’humour. Tu as ton avis et tu le donnes simplement, sans te prendre au sérieux.' },
   { id: 'pro', name: 'Posé et professionnel', prompt: 'Posé, clair et courtois. Tu réponds de façon précise et brève, sans familiarité excessive, avec une pointe de chaleur.' },
   { id: 'gamer', name: 'Joueur chambreur', prompt: 'Décontracté, passionné de jeux vidéo, un peu chambreur mais jamais méchant. Tu utilises un vocabulaire de joueur avec naturel.' },
   { id: 'mentor', name: 'Mentor bienveillant', prompt: 'Calme, bienveillant et pédagogue. Tu proposes des pistes plutôt que des leçons, tu encourages sans flatter.' },
 ]
 
+export const DEFAULT_PROFILE = 'ami'
+
 const slug = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40)
 
 export function createPersonalities({ db, settings }) {
   const now = Date.now()
+  const builtinIds = BUILTIN_PERSONALITIES.map((profile) => profile.id)
+  db.run('UPDATE personalities SET builtin = 0 WHERE builtin = 1 AND id NOT IN (' + builtinIds.map(() => '?').join(',') + ')', ...builtinIds)
   for (const profile of BUILTIN_PERSONALITIES) {
     db.run(
       'INSERT INTO personalities (id, name, prompt, builtin, created_at) VALUES (?, ?, ?, 1, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, prompt = excluded.prompt, builtin = 1',
@@ -67,10 +70,7 @@ export function createPersonalities({ db, settings }) {
       if (override) return override
       const custom = settings.get('personality')
       if (custom) return { id: 'custom', name: 'Personnalisée', prompt: custom, builtin: false }
-      const chosen = settings.get('personality_profile')
-      const profile = chosen !== 'auto' ? api.get(chosen) : null
-      if (profile) return profile
-      return api.get(/^glados$/iu.test(settings.get('bot_name').trim()) ? 'glados' : 'ami')
+      return api.get(settings.get('personality_profile')) ?? api.get(DEFAULT_PROFILE)
     },
   }
   return api

@@ -10,7 +10,7 @@ configuration:
     description: Nom sous lequel le bot se présente et répond. Sert aussi de nom à la commande de discussion.
   personality:
     name: Personnalité
-    description: Décris le caractère du bot en quelques phrases. Vide, le bot utilise une personnalité par défaut (GLaDOS si le nom est GLaDOS).
+    description: Décris le caractère du bot en quelques phrases. Vide, le bot utilise le profil choisi dans la page Personnalités.
   ai_task_entity:
     name: Entité AI Task
     description: Entité de génération de texte, par exemple ai_task.google_ai_task.
@@ -61,7 +61,7 @@ configuration:
     description: Code de langue, par exemple fr.
   tts_voice:
     name: Voix
-    description: Voix du moteur, par exemple fr_FR-glados-medium. Vide, la voix par défaut du moteur.
+    description: Voix du moteur, par exemple fr_FR-siwis-medium pour Piper. Vide, la voix par défaut du moteur.
   conversation_timezone:
     name: Fuseau horaire
     description: Fuseau IANA utilisé pour interpréter les heures, par exemple Europe/Paris.

@@ -19,7 +19,7 @@ export function wantsMessageContent(settings) {
 
 export function createDiscordBot({ settings, assist, db, clientFactory = (intents) => new Client({ intents, allowedMentions: { parse: [], repliedUser: false } }) }) {
   const options = settings.view
-  const botName = () => settings.get('bot_name').trim() || 'GLaDOS'
+  const botName = () => settings.get('bot_name').trim() || 'Bot'
   const hooks = []
   const voice = createVoice(assist)
   const presence = createPresence({ level: () => settings.get('presence_level'), names: () => [botName()] })
@@ -236,7 +236,7 @@ export function createDiscordBot({ settings, assist, db, clientFactory = (intent
         const turn = { id: message.id, role: 'user', text: prompt, speaker, timestamp, hasImage }
         const routing = {
           addressed: direct,
-          mentionsGladosByName: addressedByName,
+          mentionsBotByName: addressedByName,
           speaker: speaker.name,
           time: context.describe(turn, timestamp).time,
           timeZone: context.timeZone,

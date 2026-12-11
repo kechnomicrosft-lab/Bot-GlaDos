@@ -16,7 +16,7 @@ function mulberry32(seed) {
 function harness({ level = 3, seed = 1 } = {}) {
   let clock = 1_000_000
   let counter = 0
-  const presence = createPresence({ level, names: ['GLaDOS'], now: () => clock, random: mulberry32(seed) })
+  const presence = createPresence({ level, names: ['Marcel'], now: () => clock, random: mulberry32(seed) })
   return {
     presence,
     advance(ms) { clock += ms },
@@ -27,7 +27,7 @@ function harness({ level = 3, seed = 1 } = {}) {
     bot(text, to) {
       presence.target('c', to)
       clock += 1500
-      return presence.record({ id: String(++counter), channelId: 'c', authorId: 'bot', authorName: 'GLaDOS', text, at: clock, isSelf: true })
+      return presence.record({ id: String(++counter), channelId: 'c', authorId: 'bot', authorName: 'Marcel', text, at: clock, isSelf: true })
     },
     probability() { return presence.evaluate('c').probability },
   }
@@ -44,9 +44,9 @@ test('une mention ou une réponse au bot déclenche toujours une réponse direct
 
 test('le nom du bot en début ou fin de phrase est une interpellation', () => {
   const h = harness()
-  assert.equal(h.say('anna', 'GLaDOS, t’en penses quoi ?').trigger, 'direct')
-  assert.equal(h.say('anna', 'dis moi glados').trigger, 'direct')
-  assert.equal(h.say('anna', 'glados est trop sarcastique').trigger, 'ambient')
+  assert.equal(h.say('anna', 'Marcel, t’en penses quoi ?').trigger, 'direct')
+  assert.equal(h.say('anna', 'dis moi marcel').trigger, 'direct')
+  assert.equal(h.say('anna', 'marcel est trop sarcastique').trigger, 'ambient')
 })
 
 test('un message ordinaire donne une faible probabilité de parler', () => {
@@ -83,7 +83,7 @@ test('un échange entre deux humains réduit la probabilité', () => {
 
 test('la suite d’un échange récent est un follow-up probable, puis il s’éteint', () => {
   const h = harness()
-  h.say('anna', 'glados tu dors ?')
+  h.say('anna', 'marcel tu dors ?')
   h.presence.evaluate('c')
   h.bot('jamais, contrairement à toi', 'anna')
   h.say('anna', 'haha et tu fais quoi alors', { after: 8000 })
@@ -98,7 +98,7 @@ test('la suite d’un échange récent est un follow-up probable, puis il s’é
 
 test('un message de clôture après la réponse du bot appelle peu de réponse', () => {
   const h = harness()
-  h.say('anna', 'glados tu dors ?')
+  h.say('anna', 'marcel tu dors ?')
   h.presence.evaluate('c')
   h.bot('jamais', 'anna')
   h.say('anna', 'mdr ok', { after: 5000 })

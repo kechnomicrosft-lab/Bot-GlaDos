@@ -33,11 +33,12 @@ bot.command('resume', 'Résume un texte en une phrase', async (ctx) => {
 `,
   },
   {
-    id: 'glados', name: 'Modèle GLaDOS', description: 'Un bot taquin dans le style de GLaDOS : intervient sur quelques mots-clés, avec un délai entre deux interventions.',
-    content: `// Modèle GLaDOS : réagit à quelques mots-clés avec une phrase sarcastique générée par l’IA.
-const PERSONNAGE = 'Tu es GLaDOS, l’IA sarcastique de Portal : pince-sans-rire, faussement polie, condescendante avec humour. ' +
+    id: 'personnage', name: 'Personnage à mots-clés', description: 'Un personnage de ton choix : intervient sur quelques mots-clés avec une phrase générée par l’IA, avec un délai entre deux interventions.',
+    content: `// Personnage à mots-clés : réagit à quelques mots avec une phrase dans le ton que tu décris.
+// Modifie PERSONNAGE et MOTS pour créer ton propre personnage.
+const PERSONNAGE = 'Décris ici le caractère du personnage : ton, humour, manières de parler. ' +
   'Réponds en une seule phrase courte, en français, sans jamais insulter.'
-const MOTS = ['gâteau', 'cobaye', 'portail', 'test']
+const MOTS = ['bonjour', 'salut']
 const PAUSE_MS = 2 * 60 * 1000
 
 bot.on('message', async (message) => {
@@ -48,13 +49,12 @@ bot.on('message', async (message) => {
   if (Date.now() - derniere < PAUSE_MS) return
   await bot.store.set('derniere', Date.now())
 
-  const reponse = await bot.ai.ask(PERSONNAGE + '\\nMessage de ' + message.author.name + ' : ' + message.content)
+  const reponse = await bot.ai.ask(PERSONNAGE + '\nMessage de ' + message.author.name + ' : ' + message.content)
   await message.reply(reponse)
 })
 
-bot.command('test', 'Lance un test de laboratoire', async (ctx) => {
-  await ctx.reply('Félicitations ' + ctx.user.name + '. Vous avez réussi le test. Le gâteau, lui, n’existe toujours pas.')
+bot.command('salut', 'Salue le personnage', async (ctx) => {
+  await ctx.reply(await bot.ai.ask(PERSONNAGE + '\nSalue ' + ctx.user.name + '.'))
 })
 `,
-  },
-]
+  },]

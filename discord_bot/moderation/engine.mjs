@@ -22,7 +22,7 @@ export function createModeration({
   const reportCooldown = new Map()
 
   const mode = () => settings.get('moderation_mode')
-  const botName = () => settings.get('bot_name').trim() || 'GLaDOS'
+  const botName = () => settings.get('bot_name').trim() || 'Bot'
   const persona = () => personalities.resolve().prompt
   const usePersona = () => settings.get('moderation_persona')
   const rules = () => settings.get('moderation_rules')

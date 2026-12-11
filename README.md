@@ -2,14 +2,14 @@
 
 Héberge ton propre bot Discord chez toi, sans serveur supplémentaire : l’app s’installe comme add-on **Home Assistant OS** (amd64 et aarch64) et peut aussi tourner seule dans Docker. Tout se règle depuis une interface web : réglages rapides, personnalités, discussion naturelle, modération par IA, voix et espace de code.
 
-GLaDOS n’est plus le bot : c’est une personnalité et un modèle de script parmi d’autres. Donne à ton bot le nom et le caractère que tu veux.
+Donne à ton bot le nom et le caractère que tu veux : une personnalité (un prompt) et, si tu veux aller plus loin, un script. Un exemple complet figure dans [examples/glados](examples/glados).
 
 ## Ce que fait l’app
 
 | Fonction | En bref |
 | --- | --- |
 | **Discussion naturelle** | Le bot participe comme un membre du serveur : ni trop présent, ni trop absent |
-| **Personnalités** | Profils intégrés (GLaDOS, ami, pro, joueur, mentor), profils personnels, personnalité par salon |
+| **Personnalités** | Profils génériques (ami, pro, joueur, mentor), profils personnels, personnalité par salon |
 | **Modération par IA** | Suggestions validées par un humain ou sanctions automatiques bornées, appels, signalements, verdicts dans le ton du bot |
 | **Vocal** | Le bot rejoint un salon vocal, écoute la personne qui l’invite et répond à voix haute |
 | **Espace de code** | Éditeur intégré et scripts JavaScript isolés pour ajouter tes propres fonctions |
@@ -87,7 +87,7 @@ Active-la dans **Réglages → Modération** ou dans les réglages rapides. Elle
 
 Sans IA disponible, seuls le flood, les mentions de masse et les répétitions sont sanctionnés (exclusion).
 
-**Le caractère du bot.** Les annonces de sanction, de refus d’appel et de déban suivent la personnalité active : GLaDOS sermonne avec ironie, un profil « pro » reste factuel. Désactive « Verdicts dans le ton du bot » pour des annonces neutres.
+**Le caractère du bot.** Les annonces de sanction, de refus d’appel et de déban suivent la personnalité active : un profil sarcastique sermonne avec ironie, un profil « pro » reste factuel. Désactive « Verdicts dans le ton du bot » pour des annonces neutres.
 
 **Appels et débans.**
 
@@ -100,7 +100,7 @@ En mode suggestions, les levées de sanction passent aussi par validation. Chaqu
 
 ## Espace de code
 
-La page **Code** contient un éditeur (Monaco, avec auto-complétion de l’API) pour écrire tes propres fonctions en JavaScript : réagir à un mot, ajouter une commande slash, interroger l’IA du bot, retenir des données. Quatre modèles de départ sont fournis, dont un **modèle GLaDOS**.
+La page **Code** contient un éditeur (Monaco, avec auto-complétion de l’API) pour écrire tes propres fonctions en JavaScript : réagir à un mot, ajouter une commande slash, interroger l’IA du bot, retenir des données. Quatre modèles de départ sont fournis.
 
 ```js
 bot.on('message', async (message) => {
@@ -118,7 +118,7 @@ L’API : `bot.on('message' | 'ready')`, `bot.command()`, `bot.ai.ask()`, `bot.s
 
 ## Vocal
 
-Active `Autoriser le vocal`, choisis tes moteurs d’écoute et de parole (Réglages → Vocal), puis invite le bot avec `/voc rejoindre` ou en écrivant « viens voc » (en l’interpellant). Seule la voix de la personne qui invite est transcrite. `/voc quitter` ferme la session. Le bot requiert les permissions Discord **Se connecter** et **Parler**. Avec Home Assistant, le TTS par défaut est `tts.piper` avec la voix `fr_FR-glados-medium`, modifiable dans les réglages.
+Active `Autoriser le vocal`, choisis tes moteurs d’écoute et de parole (Réglages → Vocal), puis invite le bot avec `/voc rejoindre` ou en écrivant « viens voc » (en l’interpellant). Seule la voix de la personne qui invite est transcrite. `/voc quitter` ferme la session. Le bot requiert les permissions Discord **Se connecter** et **Parler**. Avec Home Assistant, le TTS par défaut est `tts.piper` ; renseigne la voix voulue dans les réglages, ou laisse vide pour la voix par défaut du moteur.
 
 ## Hors Home Assistant (Docker)
 

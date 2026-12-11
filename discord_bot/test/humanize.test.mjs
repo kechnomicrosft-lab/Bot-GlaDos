@@ -12,7 +12,7 @@ test('les délais augmentent avec la longueur et restent bornés', () => {
 })
 
 test('cleanMessages retire le préfixe du nom, les vides et limite à trois messages', () => {
-  const result = cleanMessages(['GLaDOS : salut', '  ', 'deux', 'trois', 'quatre'], { botName: 'GLaDOS' })
+  const result = cleanMessages(['Marcel : salut', '  ', 'deux', 'trois', 'quatre'], { botName: 'Marcel' })
   assert.deepEqual(result, ['salut', 'deux', 'trois'])
   assert.deepEqual(cleanMessages('seul message'), ['seul message'])
   assert.deepEqual(cleanMessages(null), [])

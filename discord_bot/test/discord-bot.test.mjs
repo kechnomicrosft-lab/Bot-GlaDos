@@ -87,7 +87,7 @@ const until = async (predicate) => {
 }
 
 test('le nom de commande est dérivé du nom du bot', () => {
-  assert.equal(commandNameFor('GLaDOS'), 'glados')
+  assert.equal(commandNameFor('Marcel'), 'marcel')
   assert.equal(commandNameFor('Marcel Dupont'), 'marcel-dupont')
   assert.equal(commandNameFor('Élodie !'), 'elodie')
   assert.equal(commandNameFor('???'), 'chat')

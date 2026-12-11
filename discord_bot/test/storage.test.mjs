@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { createPersonalities } from '../personality.mjs'
 import { openDatabase } from '../storage/db.mjs'
+import { runLegacyMigrations } from '../storage/migrations.mjs'
 import { createSettings, SECRET_MASK } from '../storage/settings.mjs'
 
 test('la base applique les migrations et conserve le stockage clé-valeur', () => {
@@ -98,10 +99,11 @@ test('les profils de personnalité : résolution automatique, personnalisée et 
   const db = openDatabase(':memory:')
   const settings = createSettings({ db })
   const personalities = createPersonalities({ db, settings })
-  assert.equal(personalities.resolve().id, 'glados')
-
+  assert.equal(personalities.resolve().id, 'ami', 'profil neutre par défaut, quel que soit le nom du bot')
   settings.set('bot_name', 'Marcel')
   assert.equal(personalities.resolve().id, 'ami')
+  settings.set('personality_profile', 'profil-supprime')
+  assert.equal(personalities.resolve().id, 'ami', 'un profil introuvable retombe sur le profil neutre')
 
   settings.set('personality_profile', 'pro')
   assert.equal(personalities.resolve().id, 'pro')
@@ -120,13 +122,51 @@ test('les profils intégrés sont protégés et les profils personnels gérables
   const db = openDatabase(':memory:')
   const settings = createSettings({ db })
   const personalities = createPersonalities({ db, settings })
-  assert.throws(() => personalities.save({ id: 'glados', name: 'x', prompt: 'y' }), /intégré/)
-  assert.throws(() => personalities.remove('glados'), /intégré/)
+  assert.throws(() => personalities.save({ id: 'ami', name: 'x', prompt: 'y' }), /intégré/)
+  assert.throws(() => personalities.remove('ami'), /intégré/)
   const id = personalities.save({ name: 'Mon profil', prompt: 'Calme.' })
   personalities.save({ id, name: 'Mon profil 2', prompt: 'Très calme.' })
   assert.equal(personalities.get(id).name, 'Mon profil 2')
   settings.set('personality_profile', id)
   personalities.remove(id)
-  assert.equal(settings.get('personality_profile'), 'auto')
+  assert.equal(settings.get('personality_profile'), 'ami')
   assert.equal(personalities.get(id), null)
+})
+
+test('aucun profil ni réglage ne dépend d’un personnage précis : seuls les profils génériques sont intégrés', () => {
+  const db = openDatabase(':memory:')
+  const settings = createSettings({ db })
+  const personalities = createPersonalities({ db, settings })
+  assert.deepEqual(personalities.list().filter((profile) => profile.builtin).map((profile) => profile.id).sort(), ['ami', 'gamer', 'mentor', 'pro'])
+  assert.equal(settings.get('bot_name'), 'Bot')
+  assert.equal(settings.get('tts_voice'), '')
+})
+
+test('migration : un ancien profil intégré devient un profil personnel et reste actif pour un bot qui portait ce nom', () => {
+  const db = openDatabase(':memory:')
+  db.run("INSERT INTO personalities (id, name, prompt, builtin, created_at) VALUES ('glados', 'Ancien profil', 'Sarcastique.', 1, 0)")
+  const settings = createSettings({ db, options: { bot_name: 'GLaDOS' } })
+  const personalities = createPersonalities({ db, settings })
+  assert.equal(personalities.get('glados').builtin, false, 'devenu modifiable et supprimable')
+  runLegacyMigrations({ db, settings, personalities })
+  assert.equal(settings.get('personality_profile'), 'glados')
+  assert.equal(personalities.resolve().prompt, 'Sarcastique.')
+
+  settings.set('personality_profile', 'pro')
+  runLegacyMigrations({ db, settings, personalities })
+  assert.equal(settings.get('personality_profile'), 'pro', 'la migration ne s’exécute qu’une fois')
+})
+
+test('migration : un autre nom de bot ou un choix explicite ne sont pas modifiés', () => {
+  const other = openDatabase(':memory:')
+  const otherSettings = createSettings({ db: other, options: { bot_name: 'Marcel' } })
+  runLegacyMigrations({ db: other, settings: otherSettings, personalities: createPersonalities({ db: other, settings: otherSettings }) })
+  assert.equal(otherSettings.get('personality_profile'), 'ami')
+
+  const explicit = openDatabase(':memory:')
+  explicit.run("INSERT INTO personalities (id, name, prompt, builtin, created_at) VALUES ('glados', 'Ancien profil', 'x', 1, 0)")
+  const explicitSettings = createSettings({ db: explicit, options: { bot_name: 'GLaDOS' } })
+  explicitSettings.set('personality_profile', 'mentor')
+  runLegacyMigrations({ db: explicit, settings: explicitSettings, personalities: createPersonalities({ db: explicit, settings: explicitSettings }) })
+  assert.equal(explicitSettings.get('personality_profile'), 'mentor')
 })

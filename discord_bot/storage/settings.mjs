@@ -33,6 +33,12 @@ export function createSettings({ db, options = {}, env = {} } = {}) {
       return lookup(definition).value
     },
 
+    source(key) {
+      const definition = SCHEMA_BY_KEY.get(key)
+      if (!definition) throw new Error('Réglage inconnu : ' + key)
+      return lookup(definition).source
+    },
+
     set(key, raw) {
       const definition = SCHEMA_BY_KEY.get(key)
       if (!definition) throw new Error('Réglage inconnu : ' + key)

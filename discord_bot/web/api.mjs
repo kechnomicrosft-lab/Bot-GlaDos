@@ -62,7 +62,7 @@ export function createApiRoutes({ settings, personalities, db, bot, assist, prov
       handler: () => ({
         groups: GROUPS,
         settings: settings.describe().map((entry) => (entry.dynamic === 'personalities'
-          ? { ...entry, options: [{ value: 'auto', label: 'Automatique' }, ...personalities.list().map((profile) => ({ value: profile.id, label: profile.name }))] }
+          ? { ...entry, options: personalities.list().map((profile) => ({ value: profile.id, label: profile.name })) }
           : entry)),
       }),
     },

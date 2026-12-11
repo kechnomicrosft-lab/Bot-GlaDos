@@ -4,7 +4,7 @@ import { withDiscordImages, withInlineImages } from './images.mjs'
 const LEGACY_EMOJIS = ['🙄', '😏', '👀', '😂', '🤨', '👍']
 
 export function createAssist({ settings, personalities, providers, fetchImpl }) {
-  const botName = () => settings.get('bot_name').trim() || 'GLaDOS'
+  const botName = () => settings.get('bot_name').trim() || 'Bot'
   const persona = (channelId) => personalities.resolve(channelId).prompt
   const legacyStyle = (channelId) => 'Incarne ' + botName() + '. ' + persona(channelId)
 

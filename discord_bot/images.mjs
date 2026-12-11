@@ -60,7 +60,7 @@ export async function withDiscordImages(attachments, callback, fetchImpl) {
   const images = await downloadDiscordImages(attachments, fetchImpl)
   if (!images.length) return callback([])
 
-  const directory = await mkdtemp('/media/glados-discord-').catch((error) => {
+  const directory = await mkdtemp('/media/bothost-discord-').catch((error) => {
     console.error('Création du dossier média Discord impossible. Code : ' + (error.code ?? 'inconnu'))
     throw error
   })

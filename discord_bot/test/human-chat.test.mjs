@@ -20,7 +20,7 @@ function setup({ decisions = [], options = {} } = {}) {
     sendTyping: async () => {},
     send: async (text) => {
       sent.push(text)
-      return makeMessage({ authorId: 'bot', content: text, name: 'GLaDOS' })
+      return makeMessage({ authorId: 'bot', content: text, name: 'Marcel' })
     },
   }
   function makeMessage({ authorId = 'u1', name = 'Anna', content, mention = false, replied = null }) {
@@ -45,10 +45,10 @@ function setup({ decisions = [], options = {} } = {}) {
       return decisions.shift() ?? null
     },
   }
-  const presence = createPresence({ level: 3, names: ['GLaDOS'] })
+  const presence = createPresence({ level: 3, names: ['Marcel'] })
   const chat = createHumanChat({
     client, options: { human_delays: false, show_typing: false, ...options }, assist, presence,
-    withImages: (attachments, callback) => callback([]), botName: 'GLaDOS', random: () => 0.5,
+    withImages: (attachments, callback) => callback([]), botName: 'Marcel', random: () => 0.5,
   })
   return { chat, sent, reactions, calls, makeMessage }
 }
@@ -65,7 +65,7 @@ test('une mention déclenche une réponse découpée en messages courts', async 
   const { chat, sent, calls, makeMessage } = setup({
     decisions: [{ action: 'reply', messages: ['oh, tu existes encore', 'quelle surprise'] }],
   })
-  chat.handle(makeMessage({ content: '@GLaDOS tu es là ?', mention: true }))
+  chat.handle(makeMessage({ content: '@Marcel tu es là ?', mention: true }))
   await until(() => sent.length === 2)
   assert.deepEqual(sent, ['oh, tu existes encore', 'quelle surprise'])
   assert.equal(calls[0].mode, 'direct')
@@ -75,7 +75,7 @@ test('une mention déclenche une réponse découpée en messages courts', async 
 
 test('une décision ignore ne publie rien', async () => {
   const { chat, sent, calls, makeMessage } = setup({ decisions: [{ action: 'ignore' }] })
-  chat.handle(makeMessage({ content: 'glados, ça va ?' }))
+  chat.handle(makeMessage({ content: 'marcel, ça va ?' }))
   await until(() => calls.length === 1)
   await new Promise((resolve) => setTimeout(resolve, 50))
   assert.equal(sent.length, 0)
@@ -84,7 +84,7 @@ test('une décision ignore ne publie rien', async () => {
 
 test('le bot peut se contenter d’une réaction', async () => {
   const { chat, reactions, sent, makeMessage } = setup({ decisions: [{ action: 'react', emoji: '😏' }] })
-  chat.handle(makeMessage({ content: 'glados, tu es nulle', mention: true }))
+  chat.handle(makeMessage({ content: 'marcel, tu es nulle', mention: true }))
   await until(() => reactions.length === 1)
   assert.deepEqual(reactions, ['😏'])
   assert.equal(sent.length, 0)
@@ -93,7 +93,7 @@ test('le bot peut se contenter d’une réaction', async () => {
 
 test('un message envoyé par un autre bot est ignoré', async () => {
   const { chat, calls, makeMessage } = setup({ decisions: [{ action: 'reply', messages: ['non'] }] })
-  const other = makeMessage({ authorId: 'bot2', content: 'glados, salut' })
+  const other = makeMessage({ authorId: 'bot2', content: 'marcel, salut' })
   other.author.bot = true
   chat.handle(other)
   await new Promise((resolve) => setTimeout(resolve, 50))
@@ -103,7 +103,7 @@ test('un message envoyé par un autre bot est ignoré', async () => {
 
 test('le rattrapage de messages en rafale ne produit qu’un seul appel à l’IA', async () => {
   const { chat, sent, calls, makeMessage } = setup({ decisions: [{ action: 'reply', messages: ['oui ?'] }] })
-  chat.handle(makeMessage({ content: 'glados', mention: true }))
+  chat.handle(makeMessage({ content: 'marcel', mention: true }))
   chat.handle(makeMessage({ authorId: 'u2', name: 'Ben', content: 'haha' }))
   chat.handle(makeMessage({ authorId: 'u2', name: 'Ben', content: 'trop drôle' }))
   await until(() => sent.length === 1)

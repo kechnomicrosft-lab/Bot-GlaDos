@@ -1,5 +1,5 @@
 name: "Discord Bot Host"
-version: "0.7.1"
+version: "0.8.0"
 slug: discord_bot
 description: "Héberge ton bot Discord : discussion naturelle, modération par IA, vocal et scripts, réglés depuis une interface web."
 arch:
@@ -20,7 +20,7 @@ map:
 options:
   discord_token: ""
   guild_id: ""
-  bot_name: "GLaDOS"
+  bot_name: "Bot"
   ai_task_entity: ""
   assist_pipeline: ""
   human_mode: false
@@ -38,7 +38,7 @@ options:
   personality: ""
   tts_entity: "tts.piper"
   tts_language: "fr"
-  tts_voice: "fr_FR-glados-medium"
+  tts_voice: ""
   conversation_timezone: UTC
 schema:
   discord_token: password
