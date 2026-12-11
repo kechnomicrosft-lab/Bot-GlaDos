@@ -17,7 +17,7 @@ export function wantsMessageContent(settings) {
     settings.get('moderation_mode') !== 'off' || settings.get('scripts_enabled')
 }
 
-export function createDiscordBot({ settings, assist, db }) {
+export function createDiscordBot({ settings, assist, db, clientFactory = (intents) => new Client({ intents, allowedMentions: { parse: [], repliedUser: false } }) }) {
   const options = settings.view
   const botName = () => settings.get('bot_name').trim() || 'GLaDOS'
   const hooks = []
@@ -110,14 +110,10 @@ export function createDiscordBot({ settings, assist, db }) {
   }
 
   function buildClient(withMessageContent) {
-    const next = new Client({
-      intents: [
-        GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates,
-        ...(withMessageContent ? [GatewayIntentBits.MessageContent] : []),
-      ],
-      allowedMentions: { parse: [], repliedUser: false },
-    })
-    return next
+    return clientFactory([
+      GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.GuildVoiceStates,
+      ...(withMessageContent ? [GatewayIntentBits.MessageContent] : []),
+    ])
   }
 
   function wire() {
