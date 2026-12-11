@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 0.9.0
+
+- Plus aucune référence à un personnage précis dans le code, les modèles ni la documentation : la migration ponctuelle et l'exemple dédié sont retirés. Le profil actif est désormais toujours celui que tu choisis (profil « ami » par défaut).
+
 ## 0.8.1
 
 - Correction : le modèle de script « Personnage à mots-clés » ne pouvait pas s'enregistrer (erreur de syntaxe). Un test vérifie désormais que chaque modèle est valide.
@@ -8,8 +12,8 @@
 
 ## 0.8.0
 
-- Plus aucun réglage, valeur par défaut ni profil intégré propre à un personnage : nom par défaut « Bot », voix par défaut vide, profils génériques uniquement. Un personnage se décrit avec une personnalité et un script (exemple dans `examples/glados`).
-- Migration unique : un ancien profil intégré devient un profil personnel et reste actif pour les bots qui le portaient.
+- Plus aucun réglage, valeur par défaut ni profil intégré propre à un personnage : nom par défaut « Bot », voix par défaut vide, profils génériques uniquement. Un personnage se décrit avec une personnalité et un script.
+- Un ancien profil intégré retiré du produit devient un profil personnel modifiable.
 
 ## 0.7.1
 

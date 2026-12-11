@@ -56,7 +56,7 @@ Détails et variables : [Docker](docs/docker.md). Guide complet : [Démarrage](d
 - [Démarrage](docs/demarrage.md) : du portail Discord au premier message
 - [Discussion naturelle](docs/discussion-naturelle.md)
 - [Modération par IA](docs/moderation.md)
-- [Espace de code](docs/scripts.md) et un [exemple de personnage complet](examples/glados)
+- [Espace de code](docs/scripts.md)
 - [Vocal](docs/vocal.md)
 - [Fournisseurs d'IA et de voix](docs/fournisseurs.md)
 - [Docker](docs/docker.md)

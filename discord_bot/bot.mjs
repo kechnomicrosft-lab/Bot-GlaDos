@@ -8,7 +8,6 @@ import { createScriptHost } from './sandbox/host.mjs'
 import { createPersonalities } from './personality.mjs'
 import { createProviders } from './providers/index.mjs'
 import { openDatabase } from './storage/db.mjs'
-import { runLegacyMigrations } from './storage/migrations.mjs'
 import { createSettings } from './storage/settings.mjs'
 import { createApiRoutes } from './web/api.mjs'
 import { createModerationRoutes } from './web/moderation-api.mjs'
@@ -23,7 +22,6 @@ const version = await readFile(join(here, 'package.json'), 'utf8').then((text) =
 const db = openDatabase(join(dataDir, 'bot.db'))
 const settings = createSettings({ db, options, env: process.env })
 const personalities = createPersonalities({ db, settings })
-runLegacyMigrations({ db, settings, personalities })
 const providers = createProviders({ settings, supervisorToken: process.env.SUPERVISOR_TOKEN })
 const assist = createAssist({ settings, personalities, providers })
 const bot = createDiscordBot({ settings, assist, db })

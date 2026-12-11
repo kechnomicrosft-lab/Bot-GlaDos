@@ -24,8 +24,6 @@ bot.command('resume', 'Résume un texte', async (ctx) => {
 }, { option: { name: 'texte', description: 'Le texte' } })
 ```
 
-Un exemple complet de personnage (personnalité et script) est dans [`examples/glados`](../examples/glados).
-
 ## L'API
 
 | Élément | Rôle |
