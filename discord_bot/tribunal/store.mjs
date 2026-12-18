@@ -4,8 +4,8 @@ export function createTrialStore(db, now = Date.now, botId = 'main') {
       const result = db.run(
         `INSERT INTO trials (guild_id, origin_channel_id, origin_message_id, channel_id, accuser_id, accuser_name, accused_id, accused_name, reason, status, opened_at, closes_at, bot_id)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?)`,
-        trial.guildId, trial.originChannelId, trial.originMessageId, trial.channelId, trial.accuserId, trial.accuserName,
-        trial.accusedId, trial.accusedName, trial.reason ?? null, trial.openedAt ?? now(), trial.closesAt, botId,
+        trial.guildId, trial.originChannelId ?? null, trial.originMessageId ?? null, trial.channelId ?? null, trial.accuserId, trial.accuserName ?? null,
+        trial.accusedId, trial.accusedName ?? null, trial.reason ?? null, trial.openedAt ?? now(), trial.closesAt ?? null, botId,
       )
       return Number(result.lastInsertRowid)
     },
