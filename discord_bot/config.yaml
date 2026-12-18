@@ -1,5 +1,5 @@
 name: "Discord Bot Host"
-version: "0.10.1"
+version: "0.11.0"
 slug: discord_bot
 description: "Héberge ton bot Discord : discussion naturelle, modération par IA, vocal et scripts, réglés depuis une interface web."
 arch:

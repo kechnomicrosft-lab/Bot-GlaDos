@@ -6,7 +6,7 @@ const transient = /^(?:Http5\d\d|TimeoutError|AbortError)$/
 const imageError = /^(InvalidDiscordImage(?:Url)?|UnsupportedDiscordImage|DiscordImageTooLarge)$/
 
 export function createHumanChat({
-  client, options, assist, presence, withImages, botName, memory = null,
+  client, options, assist, presence, withImages, botName, memory = null, coordination = null,
   random = Math.random, sleep = (ms) => delay(ms),
 }) {
   const timers = new Map()
@@ -74,6 +74,7 @@ export function createHumanChat({
         (decision.speak ? ' → parle' : ' → silence') + ' (' + decision.reasons.join(', ') + ')')
     }
     if (!decision.speak) return
+    if (decision.mode === 'ambient' && coordination?.siblingRecent(channelId)) return
 
     busy.add(channelId)
     const { trigger, mode } = decision
@@ -140,6 +141,7 @@ export function createHumanChat({
         const posted = await (index === 0 && mode === 'direct' && crowded ? message.reply(text) : channel.send(text))
         presence.record(toEvent(posted))
       }
+      coordination?.spoke(channelId)
       if (mode !== 'ambient') {
         memory?.note({ guildId: message.guildId, userId: trigger.authorId, userName: trigger.authorName, user: trigger.text, bot: messages.join(' '), channel })
       }

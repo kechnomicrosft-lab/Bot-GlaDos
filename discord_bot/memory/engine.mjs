@@ -58,7 +58,7 @@ export function parseMemory(raw) {
 }
 
 export function createMemory({
-  settings, assist, db, now = Date.now, store = createMemoryStore(db, now), log = () => {},
+  settings, assist, db, now = Date.now, store = createMemoryStore(db, now, db.botId ?? 'main'), log = () => {},
   timings = {},
 }) {
   const idleMs = timings.idleMs ?? 10 * 60_000

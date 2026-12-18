@@ -25,4 +25,4 @@ Ouvre `http://localhost:8099`. L'interface est protégée par un **jeton d'accè
 | `WEB_ENABLED` | `false` pour désactiver l'interface |
 | `BOT_<RÉGLAGE>` | N'importe quel réglage, par exemple `BOT_AI_PROVIDER=openai`, `BOT_OPENAI_API_KEY=...`, `BOT_BOT_NAME=Marcel` |
 
-Les valeurs saisies dans l'interface remplacent les variables d'environnement.
+Les variables `DISCORD_TOKEN` et `BOT_<RÉGLAGE>` concernent le bot principal (et les réglages partagés comme l'IA) ; les autres bots se créent et se règlent dans l'interface. Les valeurs saisies dans l'interface remplacent les variables d'environnement.

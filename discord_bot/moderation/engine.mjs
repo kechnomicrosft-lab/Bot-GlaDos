@@ -11,7 +11,7 @@ const LABELS = { warn: 'Avertissement', timeout: 'Exclusion temporaire', kick: '
 const ICONS = { warn: '⚠️', timeout: '⏳', kick: '🚪', ban: '🔨', unban: '🕊️', lift: '✅' }
 
 export function createModeration({
-  settings, assist, personalities, db, now = Date.now, store = createModerationStore(db, now), filters = createFilters({ now }),
+  settings, assist, personalities, db, now = Date.now, store = createModerationStore(db, now, db.botId ?? 'main'), filters = createFilters({ now }),
   log = () => {},
 }) {
   let client = null

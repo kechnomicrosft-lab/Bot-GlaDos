@@ -33,6 +33,8 @@ Dans Discord, écris `/ping`, puis mentionne le bot ou parle-lui. Si rien ne se 
 
 Les réglages modifiés dans l'interface sont enregistrés dans `/data/bot.db` et conservés lors des mises à jour. Dans Home Assistant, l'onglet **Configuration** de l'add-on (jeton, entité AI Task…) fournit seulement les valeurs de départ : ce que tu modifies dans l'interface les remplace.
 
-## Plusieurs serveurs
+## Plusieurs bots, plusieurs serveurs
 
-Une seule installation peut servir plusieurs serveurs Discord : les commandes sont globales, les réglages partagés, et le contexte de discussion comme les sessions vocales restent propres à chaque salon ou serveur.
+Une seule installation peut héberger plusieurs bots : voir [Plusieurs bots](plusieurs-bots.md).
+
+Un même bot peut servir plusieurs serveurs Discord : les commandes sont globales, les réglages partagés, et le contexte de discussion comme les sessions vocales restent propres à chaque salon ou serveur.

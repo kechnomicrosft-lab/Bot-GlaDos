@@ -41,6 +41,7 @@ export const helpPage = {
           h('p', {}, h('strong', {}, 'Mémoire : '), 'active la mémoire à long terme dans les réglages rapides. Chaque membre garde la main avec /memoire.'),
           h('p', {}, h('strong', {}, 'Vocal : '), 'configure l’écoute et la parole (Réglages → Vocal), puis invite le bot avec /voc rejoindre ou en lui écrivant « viens voc ».'),
           h('p', {}, h('strong', {}, 'Code : '), 'la page Code permet d’écrire tes propres fonctions. Les scripts doivent d’abord être activés ; ils tournent isolés, mais ont accès au réseau.'),
+          h('p', {}, h('strong', {}, 'Plusieurs bots : '), 'la page Bots permet d’héberger un second bot (une autre application Discord, un autre jeton). Les liens d’invitation ci-dessus sont ceux du bot affiché.'),
           h('p', {}, h('strong', {}, 'Redémarrage : '), 'certains réglages (nom du bot, lecture des messages) ne s’appliquent qu’après un redémarrage ; l’interface te le signale.'))))
   },
 }

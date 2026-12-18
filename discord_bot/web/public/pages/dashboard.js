@@ -27,7 +27,7 @@ export const dashboardPage = {
         status.warnings.map((warning) => h('div', { class: 'alert ' + warning.level },
           h('span', {}, warning.message),
           warning.link ? h('a', { href: warning.link }, 'Corriger') : null,
-          warning.action === 'restart' ? h('button', { onclick: restart }, 'Redémarrer') : null)),
+          warning.action === 'restart' ? h('button', { onclick: restart }, 'Redémarrer ce bot') : null)),
         h('div', { class: 'grid' },
           stat('Compte Discord', status.discord.tag ?? '—', guilds.length + ' serveur' + (guilds.length > 1 ? 's' : '')),
           stat('Intelligence artificielle', status.ai.available ? 'Prête' : 'Non configurée', 'Fournisseur : ' + status.ai.provider),
@@ -59,8 +59,10 @@ export const dashboardPage = {
     }
 
     async function restart() {
-      await api('restart', { method: 'POST' })
-      toast('Redémarrage en cours… Si l’app ne revient pas dans une minute, relance-la depuis Home Assistant.')
+      const { botId } = await api('status')
+      await api('bots/' + botId + '/restart', { method: 'POST' }).catch((error) => toast(error.message, true))
+      toast('Redémarrage du bot…')
+      setTimeout(() => draw().catch(() => {}), 1500)
     }
 
     await draw()

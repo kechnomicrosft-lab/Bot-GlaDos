@@ -11,7 +11,7 @@ const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const slug = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'accuse'
 
 export function createTribunal({
-  settings, assist, personalities, db, moderation, now = Date.now, store = createTrialStore(db, now), log = () => {}, timings = {},
+  settings, assist, personalities, db, moderation, now = Date.now, store = createTrialStore(db, now, db.botId ?? 'main'), log = () => {}, timings = {},
 }) {
   const debounceMs = timings.debounceMs ?? 8_000
   const speakGapMs = timings.speakGapMs ?? 30_000

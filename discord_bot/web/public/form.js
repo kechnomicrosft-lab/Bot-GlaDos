@@ -90,6 +90,7 @@ export function settingRow(entry, state, ctx) {
     row.replaceChildren(
       h('div', { class: 'info' },
         h('div', { class: 'field-head' }, h('span', { class: 'field-label' }, entry.label),
+          entry.shared ? h('span', { class: 'pill', title: 'Ce réglage vaut pour tous les bots' }, 'Partagé') : null,
           entry.restart ? h('span', { class: 'pill info' }, 'Redémarrage') : null,
           entry.source === 'ui' ? h('span', { class: 'pill' }, 'Modifié ici') : null),
         entry.help ? h('div', { class: 'help' }, entry.help) : null,

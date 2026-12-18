@@ -14,7 +14,7 @@ test('la base applique les migrations et conserve le stockage clé-valeur', () =
   assert.equal(db.kv.get('script', 'absent', 'défaut'), 'défaut')
   db.kv.delete('script', 'compteur')
   assert.equal(db.kv.get('script', 'compteur'), null)
-  assert.equal(db.get('SELECT MAX(version) AS v FROM schema_version').v, 3)
+  assert.equal(db.get('SELECT MAX(version) AS v FROM schema_version').v, 4)
 })
 
 test('le journal d’événements est limité et lisible du plus récent au plus ancien', () => {

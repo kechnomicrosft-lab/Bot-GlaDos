@@ -7,7 +7,7 @@ import {
 } from '@discordjs/voice'
 import prism from 'prism-media'
 
-export function createVoice(assist) {
+export function createVoice(assist, { group = 'default' } = {}) {
   const sessions = new Map()
 
   function leave(guildId) {
@@ -99,7 +99,7 @@ export function createVoice(assist) {
       if (sessions.has(channel.guild.id)) throw new Error('Session vocale déjà ouverte')
       const player = createAudioPlayer()
       const connection = joinVoiceChannel({
-        channelId: channel.id, guildId: channel.guild.id,
+        channelId: channel.id, guildId: channel.guild.id, group,
         adapterCreator: channel.guild.voiceAdapterCreator, selfDeaf: false, selfMute: false,
       })
       const active = { channel, owner, player, connection, abort: new AbortController(), ready: false, busy: false, history: [] }

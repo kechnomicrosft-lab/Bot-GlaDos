@@ -6,6 +6,10 @@
 - En vocal, seule la voix de la personne qui invite le bot est transcrite, par le fournisseur d'écoute que tu as choisi.
 - Avec un fournisseur local (Ollama), rien ne quitte ton réseau.
 
+## Plusieurs bots
+
+Chaque bot a son jeton, jamais partagé ni copié d'un bot à l'autre, et ne peut pas être enregistré deux fois. La modération, la mémoire, le tribunal et les scripts d'un bot ne voient pas les données des autres.
+
 ## Ce qui est conservé
 
 - La **discussion naturelle** ne conserve rien sur disque : le contexte est en mémoire vive et disparaît au redémarrage. C'est un choix délibéré.

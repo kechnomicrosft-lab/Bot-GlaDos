@@ -1,8 +1,9 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { SCHEMA } from './settings-schema.mjs'
 
-const migrations = [
+export const migrations = [
   `
   CREATE TABLE settings (
     key TEXT PRIMARY KEY,
@@ -100,6 +101,34 @@ const migrations = [
     PRIMARY KEY (guild_id, user_id)
   );
   `,
+  (db) => {
+    db.exec(`
+    CREATE TABLE bots (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at INTEGER NOT NULL);
+    CREATE TABLE settings_v2 (
+      bot_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (bot_id, key)
+    );
+    INSERT INTO settings_v2 (bot_id, key, value, updated_at) SELECT 'main', key, value, updated_at FROM settings;
+    DROP TABLE settings;
+    ALTER TABLE settings_v2 RENAME TO settings;
+    ALTER TABLE events ADD COLUMN bot_id TEXT NOT NULL DEFAULT 'main';
+    ALTER TABLE mod_actions ADD COLUMN bot_id TEXT NOT NULL DEFAULT 'main';
+    ALTER TABLE trials ADD COLUMN bot_id TEXT NOT NULL DEFAULT 'main';
+    ALTER TABLE member_memories ADD COLUMN bot_id TEXT NOT NULL DEFAULT 'main';
+    CREATE TABLE memory_consent_v2 (
+      bot_id TEXT NOT NULL, guild_id TEXT NOT NULL, user_id TEXT NOT NULL, user_name TEXT, status TEXT NOT NULL,
+      notified INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY (bot_id, guild_id, user_id)
+    );
+    INSERT INTO memory_consent_v2 (bot_id, guild_id, user_id, user_name, status, notified, updated_at)
+      SELECT 'main', guild_id, user_id, user_name, status, notified, updated_at FROM memory_consent;
+    DROP TABLE memory_consent;
+    ALTER TABLE memory_consent_v2 RENAME TO memory_consent;
+    CREATE INDEX events_bot ON events (bot_id, id);
+    CREATE INDEX mod_bot ON mod_actions (bot_id, status);
+    `)
+    db.prepare('INSERT INTO bots (id, name, created_at) VALUES (?, ?, ?)').run('main', 'Bot', Date.now())
+    const shared = SCHEMA.filter((entry) => entry.shared).map((entry) => entry.key)
+    db.prepare("UPDATE settings SET bot_id = '*' WHERE bot_id = 'main' AND key IN (" + shared.map(() => '?').join(',') + ')').run(...shared)
+  },
 ]
 
 const EVENT_LIMIT = 2000
@@ -113,7 +142,8 @@ export function openDatabase(path) {
   for (; version < migrations.length; version++) {
     db.exec('BEGIN')
     try {
-      db.exec(migrations[version])
+      if (typeof migrations[version] === 'function') migrations[version](db)
+      else db.exec(migrations[version])
       db.prepare('INSERT INTO schema_version (version) VALUES (?)').run(version + 1)
       db.exec('COMMIT')
     } catch (error) {
@@ -125,7 +155,7 @@ export function openDatabase(path) {
 }
 
 function wrap(db) {
-  const insertEvent = db.prepare('INSERT INTO events (at, kind, level, message, data) VALUES (?, ?, ?, ?, ?)')
+  const insertEvent = db.prepare('INSERT INTO events (at, kind, level, message, data, bot_id) VALUES (?, ?, ?, ?, ?, ?)')
   let sinceTrim = 0
   return {
     raw: db,
@@ -162,16 +192,17 @@ function wrap(db) {
           .map((row) => ({ key: row.key, value: JSON.parse(row.value) }))
       },
     },
-    log(kind, level, message, data) {
-      insertEvent.run(Date.now(), kind, level, String(message).slice(0, 500), data === undefined ? null : JSON.stringify(data))
+    log(kind, level, message, data, botId = 'main') {
+      insertEvent.run(Date.now(), kind, level, String(message).slice(0, 500), data === undefined ? null : JSON.stringify(data), botId)
       if (++sinceTrim >= 200) {
         sinceTrim = 0
         db.prepare('DELETE FROM events WHERE id <= (SELECT MAX(id) FROM events) - ?').run(EVENT_LIMIT)
       }
     },
-    events(limit = 100, { kind, level } = {}) {
+    events(limit = 100, { kind, level, botId } = {}) {
       const where = []
       const params = []
+      if (botId) { where.push('bot_id = ?'); params.push(botId) }
       if (kind) { where.push('kind = ?'); params.push(kind) }
       if (level) { where.push('level = ?'); params.push(level) }
       const sql = 'SELECT id, at, kind, level, message, data FROM events' +
@@ -180,4 +211,30 @@ function wrap(db) {
     },
     close: () => db.close(),
   }
+}
+
+export function forBot(db, botId) {
+  const prefix = (scope) => (botId === 'main' ? scope : botId + '/' + scope)
+  return {
+    ...db,
+    botId,
+    log: (kind, level, message, data) => db.log(kind, level, message, data, botId),
+    events: (limit, filters = {}) => db.events(limit, { ...filters, botId }),
+    kv: {
+      get: (scope, key, fallback) => db.kv.get(prefix(scope), key, fallback),
+      set: (scope, key, value) => db.kv.set(prefix(scope), key, value),
+      delete: (scope, key) => db.kv.delete(prefix(scope), key),
+      list: (scope) => db.kv.list(prefix(scope)),
+    },
+  }
+}
+
+export function deleteBotData(db, botId) {
+  db.transaction(() => {
+    for (const table of ['settings', 'events', 'mod_actions', 'trials', 'member_memories', 'memory_consent']) {
+      db.run('DELETE FROM ' + table + ' WHERE bot_id = ?', botId)
+    }
+    db.run("DELETE FROM kv WHERE scope LIKE ? ESCAPE '\\'", botId.replace(/[%_\\]/g, '\\$&') + '/%')
+    db.run('DELETE FROM bots WHERE id = ?', botId)
+  })
 }

@@ -16,7 +16,7 @@ async function start({ auth = { mode: 'none' }, provider = null } = {}) {
   const assist = { available: Boolean(provider), canTranscribe: false, canSpeak: false }
   const providers = { ai: () => provider }
   const web = createWebServer({
-    routes: createApiRoutes({ settings, personalities, db, bot, assist, providers, restart: async () => {}, version: '9.9.9' }),
+    routes: createApiRoutes({ resolve: () => ({ id: 'main', settings, personalities, db, bot, assist, providers }), restart: async () => {}, version: '9.9.9' }),
     auth,
   })
   const address = await web.listen(0, '127.0.0.1')
@@ -171,7 +171,8 @@ test('API mémoire : état et liste sans contenu des souvenirs, effacement valid
   memory.store.replaceFacts('1234567', '7654321', ['aime le thé secret'])
   const tribunal = { list: () => [{ id: 1, status: 'judged', accused_name: 'Benoit' }], activeCount: () => 0 }
   const moderation = { list: () => [], counts: () => ({}) }
-  const web = createWebServer({ routes: [...createMemoryRoutes(memory, settings), ...createModerationRoutes(moderation, tribunal)], auth: { mode: 'none' } })
+  const resolve = () => ({ memory, settings, moderation, tribunal })
+  const web = createWebServer({ routes: [...createMemoryRoutes({ resolve }), ...createModerationRoutes({ resolve })], auth: { mode: 'none' } })
   const address = await web.listen(0, '127.0.0.1')
   const base = 'http://127.0.0.1:' + address.port
   try {

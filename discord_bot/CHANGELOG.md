@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 0.11.0
+
+- **Plusieurs bots** : une seule installation héberge jusqu'à 10 bots Discord, chacun avec son jeton, son nom, sa personnalité, sa voix, ses réglages, sa mémoire, sa modération, son tribunal et ses scripts. Les moteurs d'IA et de voix (fournisseurs, clés) sont partagés.
+- Page **Bots** (créer, copier les réglages, démarrer, arrêter, redémarrer, supprimer) et **sélecteur de bot** dans la barre latérale.
+- Redémarrage **par bot** quand un réglage l'exige, sans interrompre les autres.
+- Les bots n'interviennent pas en même temps dans un salon, et l'interface avertit si plusieurs bots modèrent.
+- Mise à jour automatique des données existantes : le bot actuel devient le bot principal.
+
 ## 0.10.1
 
 - **Continuité de la discussion** : quand quelqu'un répond au bot dans les 5 minutes, il répond presque toujours (auparavant la réponse était tirée au sort et pouvait rester muette). Le niveau de présence ne concerne plus que les interventions spontanées, plusieurs personnes peuvent converser avec lui à tour de rôle, et seuls une clôture (merci, ok, lol), un message adressé à quelqu'un d'autre ou une conversation très longue le font taire.

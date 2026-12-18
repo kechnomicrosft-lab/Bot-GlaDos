@@ -18,6 +18,7 @@ Le bot n'a pas de personnage imposé. Tu lui donnes un nom et un caractère (un 
 | | |
 | --- | --- |
 | 💬 **Discussion naturelle** | Le bot participe comme un membre : ni trop présent, ni trop absent. [En savoir plus](docs/discussion-naturelle.md) |
+| 🤖 **Plusieurs bots** | Héberge plusieurs bots Discord dans la même app (un nom, une personnalité, un jeton et des réglages chacun). [En savoir plus](docs/plusieurs-bots.md) |
 | 🎭 **Personnalités** | Profils prêts à l'emploi, profils personnels, une personnalité différente par salon |
 | 🛡️ **Modération par IA** | Suggestions que tu valides, ou sanctions automatiques bornées. Appels, signalements, verdicts dans le ton du bot. [En savoir plus](docs/moderation.md) |
 | ⚖️ **Tribunal** | Quand quelqu'un propose un ban, le bot ouvre un salon privé temporaire, entend les deux côtés et rend un verdict, avec les admins invités. [En savoir plus](docs/tribunal.md) |
@@ -56,6 +57,7 @@ Détails et variables : [Docker](docs/docker.md). Guide complet : [Démarrage](d
 ## Documentation
 
 - [Démarrage](docs/demarrage.md) : du portail Discord au premier message
+- [Plusieurs bots](docs/plusieurs-bots.md)
 - [Discussion naturelle](docs/discussion-naturelle.md)
 - [Modération par IA](docs/moderation.md)
 - [Tribunal](docs/tribunal.md)

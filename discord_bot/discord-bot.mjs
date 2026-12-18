@@ -17,11 +17,11 @@ export function wantsMessageContent(settings) {
     settings.get('moderation_mode') !== 'off' || settings.get('scripts_enabled') || settings.get('trial_enabled')
 }
 
-export function createDiscordBot({ settings, assist, db, memory = null, clientFactory = (intents) => new Client({ intents, allowedMentions: { parse: [], repliedUser: false } }) }) {
+export function createDiscordBot({ settings, assist, db, memory = null, coordination = null, botId = 'main', clientFactory = (intents) => new Client({ intents, allowedMentions: { parse: [], repliedUser: false } }) }) {
   const options = settings.view
   const botName = () => settings.get('bot_name').trim() || 'Bot'
   const hooks = []
-  const voice = createVoice(assist)
+  const voice = createVoice(assist, { group: botId })
   const presence = createPresence({ level: () => settings.get('presence_level'), names: () => [botName()] })
   const state = {
     state: 'idle', tag: null, startedAt: null, lastError: null,
@@ -32,7 +32,7 @@ export function createDiscordBot({ settings, assist, db, memory = null, clientFa
   let commandName = 'chat'
 
   const log = (kind, level, message, data) => {
-    const line = '[' + kind + '] ' + message
+    const line = (botId === 'main' ? '' : '[' + botId + '] ') + '[' + kind + '] ' + message
     if (level === 'error') console.error(line)
     else console.log(line)
     db?.log(kind, level, message, data)
@@ -54,7 +54,7 @@ export function createDiscordBot({ settings, assist, db, memory = null, clientFa
     if (['human_mode', 'natural_text_triggers', 'analyze_server_messages', 'moderation_mode', 'scripts_enabled', 'trial_enabled'].includes(key)) {
       state.restartRequired = wantsMessageContent(settings) && !state.messageContentGranted
     }
-    if (key === 'bot_name') state.restartRequired = true
+    if (key === 'bot_name' || (key === 'discord_token' && ['online', 'connecting'].includes(state.state))) state.restartRequired = true
     if (['moderation_mode', 'moderation_appeals', 'scripts_enabled', 'memory_enabled', 'memory_consent'].includes(key) && client.isReady?.()) void registerCommands()
   })
 
@@ -140,7 +140,7 @@ export function createDiscordBot({ settings, assist, db, memory = null, clientFa
       minutes: options.context_minutes, entries: options.context_entries, timeZone: options.conversation_timezone,
     })
     humanChat = createHumanChat({
-      client, options, assist, presence, botName, memory,
+      client, options, assist, presence, botName, memory, coordination,
       withImages: (attachments, callback) => assist.withImages(attachments, callback),
     })
 
@@ -373,6 +373,8 @@ export function createDiscordBot({ settings, assist, db, memory = null, clientFa
       }
       commandName = commandNameFor(botName())
       state.state = 'connecting'
+      state.restartRequired = false
+      state.lastError = null
       const wants = wantsMessageContent(settings)
       try {
         await login(token, wants)
